@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="每日轨迹" />
+  <meta name="theme-color" content="#F5F7FA" />
+  <title>每日轨迹 · Daily Log</title>
+  <!-- 内联 SVG 图标作为 Favicon 与 iOS 主屏幕图标 -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234F46E5'/%3E%3Cstop offset='100%25' stop-color='%237C3AED'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='32' fill='url(%23g)'/%3E%3Cpath d='M36 66l18 18 38-40' fill='none' stroke='%23FFFFFF' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234F46E5'/%3E%3Cstop offset='100%25' stop-color='%237C3AED'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Cpath d='M50 93l26 26 54-56' fill='none' stroke='%23FFFFFF' stroke-width='16' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', 'sans-serif'],
+          },
+          boxShadow: {
+            card: '0 2px 12px -2px rgba(15, 23, 42, 0.05), 0 1px 3px 0 rgba(15, 23, 42, 0.03)',
+            nav: '0 -4px 20px -4px rgba(15, 23, 42, 0.06)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html {
+      -webkit-tap-highlight-color: transparent;
+      background-color: #F5F7FA;
+    }
+    body {
+      background-color: #F5F7FA;
+      color: #0F172A;
+      overscroll-behavior-y: none;
+    }
+    .safe-top {
+      padding-top: env(safe-area-inset-top);
+    }
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes slideUpSheet {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-sheet {
+      animation: slideUpSheet 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- 应用居中容器（手机全宽，桌面端优雅居中） -->
+  <div class="max-w-lg mx-auto min-h-screen flex flex-col relative bg-[#F5F7FA]">
+
+    <!-- 顶部精简吸顶栏 -->
+    <header class="sticky top-0 z-30 bg-[#F5F7FA]/90 backdrop-blur-md border-b border-slate-200/70 safe-top">
+      <div class="px-4 h-14 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <h1 class="text-base font-bold tracking-tight text-slate-900 truncate">每日轨迹</h1>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- 实时同步状态胶囊 -->
+          <button id="syncStatusPill" onclick="openSettingsSheet()"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border bg-white text-slate-600 border-slate-200 active:scale-95 transition-all">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="syncText">未配置同步</span>
+          </button>
+
+          <!-- 设置齿轮按钮（44px 触控友好） -->
+          <button onclick="openSettingsSheet()" aria-label="打开同步与数据设置"
+            class="w-10 h-10 rounded-full bg-white border border-slate-200/90 flex items-center justify-center text-slate-600 active:scale-95 active:bg-slate-100 transition-all shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主内容滚动区（底部留足空间给固定 Tab 栏） -->
+    <main class="flex-1 px-4 pt-3 pb-28 space-y-4">
+
+      <!-- =============================================================== -->
+      <!-- TAB 1：今日记录 -->
+      <!-- =============================================================== -->
+      <section id="tab-record" class="space-y-3.5 animate-fade">
+
+        <!-- 紧凑日期切换条 -->
+        <div class="bg-white rounded-2xl p-2 shadow-card border border-slate-100 flex items-center justify-between gap-1">
+          <button type="button" onclick="shiftDate(-1)" aria-label="前一天"
+            class="w-11 h-11 rounded-xl flex items-center justify-center text-slate-600 active:bg-slate-100 transition-colors shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+
+          <div class="flex-1 flex flex-col items-center justify-center min-w-0">
+            <div class="relative flex items-center gap-1.5">
+              <span id="loggedDot" class="w-2 h-2 rounded-full bg-emerald-500 hidden" title="当日已记录"></span>
+              <input id="datePicker" type="date" onchange="onDateChange(this.value)"
+                class="text-sm font-bold text-slate-900 bg-transparent text-center focus:outline-none cursor-pointer w-[124px]" />
+            </div>
+            <div class="flex items-center gap-2 mt-0.5">
+              <span id="dateWeekday" class="text-[11px] font-medium text-slate-400">星期三</span>
+              <button id="jumpTodayBtn" type="button" onclick="goToday()"
+                class="hidden text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full active:scale-95">
+                回到今日
+              </button>
+            </div>
+          </div>
+
+          <button type="button" onclick="shiftDate(1)" aria-label="后一天"
+            class="w-11 h-11 rounded-xl flex items-center justify-center text-slate-600 active:bg-slate-100 transition-colors shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <!-- 卡片 1：阅读记录 -->
+        <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-base">📚</span>
+              <span class="text-sm font-bold text-slate-900">阅读记录</span>
+            </div>
+            <span id="readDisplay" class="text-sm font-bold text-indigo-600">0 分钟</span>
+          </div>
+
+          <input id="bookTitle" type="text" placeholder="今天看了什么书？（如：穷查理宝典）"
+            class="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-sm focus:bg-white focus:outline-none focus:border-indigo-500 transition-all" />
+
+          <!-- 最近在读快捷胶囊 -->
+          <div id="recentBooksWrap" class="hidden flex flex-wrap gap-1.5"></div>
+
+          <!-- 步进器 (-15 / +15) + 快捷时长 -->
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <div class="flex items-center bg-slate-100 rounded-xl p-1">
+              <button type="button" onclick="stepDuration('read', -15)"
+                class="w-11 h-9 rounded-lg bg-white text-slate-700 font-bold text-sm shadow-sm active:scale-95 transition-transform">-15</button>
+              <span id="readStepperVal" class="w-14 text-center text-sm font-bold text-slate-800">0m</span>
+              <button type="button" onclick="stepDuration('read', 15)"
+                class="w-11 h-9 rounded-lg bg-white text-indigo-600 font-bold text-sm shadow-sm active:scale-95 transition-transform">+15</button>
+            </div>
+            <button type="button" onclick="setDuration('read', 0)" class="text-xs text-slate-400 px-2 py-2 active:text-rose-500">清零</button>
+          </div>
+
+          <div class="grid grid-cols-5 gap-1.5">
+            <button type="button" onclick="setDuration('read', 15)" data-pill-read="15" class="pill-read h-9 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">15m</button>
+            <button type="button" onclick="setDuration('read', 30)" data-pill-read="30" class="pill-read h-9 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">30m</button>
+            <button type="button" onclick="setDuration('read', 45)" data-pill-read="45" class="pill-read h-9 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">45m</button>
+            <button type="button" onclick="setDuration('read', 60)" data-pill-read="60" class="pill-read h-9 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">60m</button>
+            <button type="button" onclick="setDuration('read', 90)" data-pill-read="90" class="pill-read h-9 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">90m</button>
+          </div>
+        </div>
+
+        <!-- 卡片 2：投资 / 主业钻研 -->
+        <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-base">📈</span>
+              <span class="text-sm font-bold text-slate-900">投资 / 主业钻研</span>
+            </div>
+            <span id="workDisplay" class="text-sm font-bold text-amber-600">0 小时</span>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center bg-slate-100 rounded-xl p-1">
+              <button type="button" onclick="stepDuration('work', -30)"
+                class="w-11 h-9 rounded-lg bg-white text-slate-700 font-bold text-sm shadow-sm active:scale-95 transition-transform">-30</button>
+              <span id="workStepperVal" class="w-16 text-center text-sm font-bold text-slate-800">0h</span>
+              <button type="button" onclick="stepDuration('work', 30)"
+                class="w-11 h-9 rounded-lg bg-white text-amber-600 font-bold text-sm shadow-sm active:scale-95 transition-transform">+30</button>
+            </div>
+            <button type="button" onclick="setDuration('work', 0)" class="text-xs text-slate-400 px-2 py-2 active:text-rose-500">清零</button>
+          </div>
+
+          <div class="grid grid-cols-5 gap-1.5">
+            <button type="button" onclick="setDuration('work', 30)" data-pill-work="30" class="pill-work h-9 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">30m</button>
+            <button type="button" onclick="setDuration('work', 60)" data-pill-work="60" class="pill-work h-9 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">1h</button>
+            <button type="button" onclick="setDuration('work', 120)" data-pill-work="120" class="pill-work h-9 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">2h</button>
+            <button type="button" onclick="setDuration('work', 180)" data-pill-work="180" class="pill-work h-9 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">3h</button>
+            <button type="button" onclick="setDuration('work', 240)" data-pill-work="240" class="pill-work h-9 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">4h</button>
+          </div>
+
+          <input id="workNote" type="text" placeholder="可选：简记今日研究/主业焦点（如财报、策略）"
+            class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700 focus:bg-white focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <!-- 卡片 3：运动健身 -->
+        <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base">🏃</span>
+              <span class="text-sm font-bold text-slate-900">运动健身</span>
+            </div>
+            <span id="exerciseDisplay" class="text-sm font-bold text-emerald-600">0 分钟</span>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center bg-slate-100 rounded-xl p-1">
+              <button type="button" onclick="stepDuration('exercise', -15)"
+                class="w-11 h-9 rounded-lg bg-white text-slate-700 font-bold text-sm shadow-sm active:scale-95 transition-transform">-15</button>
+              <span id="exerciseStepperVal" class="w-14 text-center text-sm font-bold text-slate-800">0m</span>
+              <button type="button" onclick="stepDuration('exercise', 15)"
+                class="w-11 h-9 rounded-lg bg-white text-emerald-600 font-bold text-sm shadow-sm active:scale-95 transition-transform">+15</button>
+            </div>
+            <div class="flex flex-wrap gap-1.5 justify-end">
+              <button type="button" data-ex-tag="力量" onclick="toggleExerciseTag(this)" class="ex-tag px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">力量</button>
+              <button type="button" data-ex-tag="有氧" onclick="toggleExerciseTag(this)" class="ex-tag px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">有氧</button>
+              <button type="button" data-ex-tag="拉伸" onclick="toggleExerciseTag(this)" class="ex-tag px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">拉伸</button>
+              <button type="button" data-ex-tag="散步" onclick="toggleExerciseTag(this)" class="ex-tag px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">散步</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-5 gap-1.5">
+            <button type="button" onclick="setDuration('exercise', 0)" data-pill-exercise="0" class="pill-exercise h-9 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">0m</button>
+            <button type="button" onclick="setDuration('exercise', 30)" data-pill-exercise="30" class="pill-exercise h-9 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">30m</button>
+            <button type="button" onclick="setDuration('exercise', 45)" data-pill-exercise="45" class="pill-exercise h-9 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">45m</button>
+            <button type="button" onclick="setDuration('exercise', 60)" data-pill-exercise="60" class="pill-exercise h-9 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">60m</button>
+            <button type="button" onclick="setDuration('exercise', 90)" data-pill-exercise="90" class="pill-exercise h-9 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 transition-all">90m</button>
+          </div>
+        </div>
+
+        <!-- 卡片 4：今日是否复盘 -->
+        <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center text-base">🧭</span>
+              <span class="text-sm font-bold text-slate-900">今日是否复盘</span>
+            </div>
+            <button type="button" onclick="toggleReviewNoteBox()" id="toggleReviewNoteBtn" class="text-xs font-medium text-indigo-600 py-1 px-2">
+              + 写一句复盘
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 p-1 bg-slate-100 rounded-xl">
+            <button type="button" id="reviewYesBtn" onclick="setReviewed(true)"
+              class="h-11 rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 transition-all">
+              <span>✅</span> 已复盘
+            </button>
+            <button type="button" id="reviewNoBtn" onclick="setReviewed(false)"
+              class="h-11 rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 transition-all">
+              <span>⏳</span> 暂未复盘
+            </button>
+          </div>
+
+          <div id="reviewNoteWrap" class="hidden">
+            <textarea id="reviewNote" rows="2" placeholder="记下今天最值得保留的收获、踩坑或明日改进点..."
+              class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700 focus:bg-white focus:outline-none focus:border-violet-400 resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- 卡片 5：今日心情 -->
+        <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-base">🌤️</span>
+            <span class="text-sm font-bold text-slate-900">今日心情</span>
+          </div>
+          <div id="moodRow" class="grid grid-cols-5 gap-1.5">
+            <!-- JS 渲染 5 个大触控心情按钮 -->
+          </div>
+        </div>
+
+        <!-- 全宽主保存按钮 -->
+        <button id="saveBtn" type="button" onclick="saveCurrentRecord()"
+          class="w-full h-12 rounded-2xl bg-indigo-600 active:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2 transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          <span id="saveBtnText">保存今日记录</span>
+        </button>
+
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB 2：数据统计 -->
+      <!-- =============================================================== -->
+      <section id="tab-stats" class="hidden space-y-4 animate-fade">
+
+        <!-- 无数据时引导加载示例 -->
+        <div id="statsEmptyBanner" class="hidden bg-indigo-50 border border-indigo-100 rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-bold text-indigo-950">暂无统计数据</p>
+            <p class="text-xs text-indigo-700/80 mt-0.5">可先加载 12 天示例数据预览图表效果</p>
+          </div>
+          <button onclick="loadDemoData()" class="shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold active:scale-95">
+            加载示例
+          </button>
+        </div>
+
+        <!-- 2x2 KPI 汇总卡片 -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100">
+            <div class="text-xs font-medium text-slate-500">🔥 累计打卡</div>
+            <div class="mt-1.5 flex items-baseline gap-1">
+              <span id="kpiDays" class="text-2xl font-bold text-slate-900">0</span>
+              <span class="text-xs text-slate-400">天</span>
+            </div>
+            <div class="mt-1 text-[11px] text-emerald-600 font-medium">连续打卡 <span id="kpiStreak">0</span> 天</div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100">
+            <div class="text-xs font-medium text-slate-500">📚 累计阅读</div>
+            <div class="mt-1.5 flex items-baseline gap-1">
+              <span id="kpiReadH" class="text-2xl font-bold text-indigo-600">0</span>
+              <span class="text-xs text-slate-400">小时</span>
+            </div>
+            <div class="mt-1 text-[11px] text-slate-400">共读 <span id="kpiBooks" class="text-slate-600 font-semibold">0</span> 本书</div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100">
+            <div class="text-xs font-medium text-slate-500">📈 投资 / 主业</div>
+            <div class="mt-1.5 flex items-baseline gap-1">
+              <span id="kpiWorkH" class="text-2xl font-bold text-amber-600">0</span>
+              <span class="text-xs text-slate-400">小时</span>
+            </div>
+            <div class="mt-1 text-[11px] text-slate-400">复盘率 <span id="kpiReviewRate" class="text-violet-600 font-semibold">0%</span></div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100">
+            <div class="text-xs font-medium text-slate-500">🏃 累计运动</div>
+            <div class="mt-1.5 flex items-baseline gap-1">
+              <span id="kpiExerciseH" class="text-2xl font-bold text-emerald-600">0</span>
+              <span class="text-xs text-slate-400">小时</span>
+            </div>
+            <div class="mt-1 text-[11px] text-slate-400">活跃 <span id="kpiExerciseDays" class="text-slate-600 font-semibold">0</span> 天</div>
+          </div>
+        </div>
+
+        <!-- 16 周打卡热力图 -->
+        <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">近 16 周打卡热力图</h2>
+              <p class="text-[11px] text-slate-400">点击任意方块查看当日摘要</p>
+            </div>
+            <div class="flex items-center gap-1 text-[10px] text-slate-400">
+              <span>少</span>
+              <span class="w-2.5 h-2.5 rounded-[2px] bg-slate-100"></span>
+              <span class="w-2.5 h-2.5 rounded-[2px] bg-emerald-200"></span>
+              <span class="w-2.5 h-2.5 rounded-[2px] bg-emerald-400"></span>
+              <span class="w-2.5 h-2.5 rounded-[2px] bg-emerald-600"></span>
+              <span>多</span>
+            </div>
+          </div>
+          <div id="heatmapScroll" class="overflow-x-auto no-scrollbar pb-1">
+            <div id="heatmapGrid" class="inline-flex gap-1.5"></div>
+          </div>
+          <div id="heatmapTip" class="text-xs text-slate-500 bg-slate-50 rounded-xl px-3 py-2 min-h-[34px] flex items-center">
+            点击上方绿色小格查看对应日期的记录
+          </div>
+        </div>
+
+        <!-- 近 14 天投入趋势图 -->
+        <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h2 class="text-sm font-bold text-slate-900">近 14 天投入趋势 (h)</h2>
+            <div class="flex items-center gap-2.5 text-[11px] text-slate-500">
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-indigo-500"></span>阅读</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-amber-400"></span>主业</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-emerald-500"></span>运动</span>
+            </div>
+          </div>
+          <div id="trendChartWrap" class="overflow-x-auto no-scrollbar"></div>
+        </div>
+
+        <!-- 心情分布条 -->
+        <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-3">
+          <h2 class="text-sm font-bold text-slate-900">心情分布</h2>
+          <div id="moodBarWrap" class="h-3.5 w-full rounded-full overflow-hidden bg-slate-100 flex"></div>
+          <div id="moodLegend" class="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-slate-600"></div>
+        </div>
+
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB 3：历史足迹 -->
+      <!-- =============================================================== -->
+      <section id="tab-history" class="hidden space-y-3.5 animate-fade">
+
+        <!-- 搜索与筛选 -->
+        <div class="bg-white rounded-2xl p-3 shadow-card border border-slate-100 space-y-2.5">
+          <div class="relative">
+            <input id="searchInput" type="text" oninput="renderHistory()" placeholder="搜索书名、主业焦点、复盘笔记..."
+              class="w-full h-10 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200/80 text-sm focus:bg-white focus:outline-none focus:border-indigo-400" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <button onclick="setHistoryFilter('all')" data-hfilter="all" class="hfilter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white">全部</button>
+            <button onclick="setHistoryFilter('reviewed')" data-hfilter="reviewed" class="hfilter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">✅ 仅看已复盘</button>
+            <button onclick="setHistoryFilter('mood5')" data-hfilter="mood5" class="hfilter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">😄 极佳</button>
+            <button onclick="setHistoryFilter('mood4')" data-hfilter="mood4" class="hfilter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">🙂 舒心</button>
+            <button onclick="setHistoryFilter('mood3')" data-hfilter="mood3" class="hfilter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">😐 平淡</button>
+            <button onclick="setHistoryFilter('mood2')" data-hfilter="mood2" class="hfilter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">😮‍💨 疲惫</button>
+            <button onclick="setHistoryFilter('mood1')" data-hfilter="mood1" class="hfilter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">🌧️ 低落</button>
+          </div>
+        </div>
+
+        <!-- 历史卡片列表 -->
+        <div id="historyList" class="space-y-3"></div>
+      </section>
+
+    </main>
+
+    <!-- 底部固定导航栏（3 Tab） -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-nav safe-bottom">
+      <div class="max-w-lg mx-auto grid grid-cols-3 h-16">
+        <button type="button" onclick="switchTab('record')" data-tab="record"
+          class="nav-btn flex flex-col items-center justify-center gap-0.5 text-indigo-600 transition-colors">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          <span class="text-[11px] font-semibold">今日记录</span>
+        </button>
+
+        <button type="button" onclick="switchTab('stats')" data-tab="stats"
+          class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 transition-colors">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span class="text-[11px] font-semibold">数据统计</span>
+        </button>
+
+        <button type="button" onclick="switchTab('history')" data-tab="history"
+          class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 transition-colors">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="text-[11px] font-semibold">历史足迹</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <!-- ==================== 底部抽屉：GitHub 同步与数据管理 ==================== -->
+  <div id="settingsSheet" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[88vh] overflow-y-auto p-5 pb-8 safe-bottom space-y-4 animate-sheet shadow-2xl">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">⚙️ GitHub 私有仓库同步</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">Token 仅存于当前手机/电脑浏览器本地</p>
+        </div>
+        <button onclick="closeSettingsSheet()" class="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">GitHub 用户名</label>
+            <input id="ghOwner" type="text" value="clankeynad" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">私有数据仓库名</label>
+            <input id="ghRepo" type="text" value="daily-log-data" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">数据文件路径</label>
+          <input id="ghPath" type="text" value="daily-logs.json" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Fine-grained Personal Access Token</label>
+          <div class="relative">
+            <input id="ghToken" type="password" placeholder="粘贴 github_pat_... 开头的密钥"
+              class="w-full h-10 pl-3 pr-14 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono focus:bg-white focus:outline-none focus:border-indigo-500" />
+            <button type="button" id="toggleTokenBtn" onclick="toggleTokenVis()" class="absolute right-2 top-1.5 px-2 py-1 text-xs text-slate-500 font-medium">显示</button>
+          </div>
+        </div>
+
+        <div id="syncMsgBox" class="hidden text-xs p-3 rounded-xl border"></div>
+
+        <div class="grid grid-cols-1 gap-2 pt-1">
+          <button type="button" onclick="testAndPullGitHub()" class="w-full h-11 rounded-xl bg-indigo-600 active:bg-indigo-700 text-white text-sm font-semibold">
+            测试连接并从 GitHub 拉取
+          </button>
+          <button type="button" onclick="manualPushGitHub()" class="w-full h-10 rounded-xl bg-slate-100 active:bg-slate-200 text-slate-700 text-xs font-semibold">
+            手动推送本地记录到 GitHub
+          </button>
+        </div>
+      </div>
+
+      <!-- 本地备份与示例数据 -->
+      <div class="pt-3 border-t border-slate-100 space-y-2">
+        <div class="text-xs font-bold text-slate-700">本地备份与工具</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="exportJSON()" class="h-10 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold active:bg-slate-50">📦 导出 JSON</button>
+          <label class="h-10 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold flex items-center justify-center cursor-pointer active:bg-slate-50">
+            📂 导入 JSON
+            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="loadDemoData()" class="h-10 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold active:bg-indigo-100">🧪 加载 12 天示例</button>
+          <button type="button" onclick="askClearDemo()" class="h-10 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold active:bg-rose-100">🗑️ 清空示例数据</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通用确认弹窗（替代 confirm） -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 space-y-4 shadow-2xl animate-fade">
+      <h3 id="confirmTitle" class="text-base font-bold text-slate-900">确认操作</h3>
+      <p id="confirmDesc" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button onclick="closeConfirm()" class="h-10 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">取消</button>
+        <button id="confirmOkBtn" class="h-10 rounded-xl bg-rose-600 text-white text-xs font-semibold">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 顶部轻提示 Toast -->
+  <div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-[90%] max-w-sm"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 常量与状态管理
+    // =========================================================================
+    const KEY_LOGS = 'daily_log_mobile_v1';
+    const KEY_GH = 'daily_log_gh_cfg_v1';
+
+    const MOODS = [
+      { score: 5, emoji: '😄', label: '极佳', color: '#10B981', active: 'bg-emerald-50 border-emerald-400 text-emerald-700 ring-2 ring-emerald-400/20' },
+      { score: 4, emoji: '🙂', label: '舒心', color: '#38BDF8', active: 'bg-sky-50 border-sky-400 text-sky-700 ring-2 ring-sky-400/20' },
+      { score: 3, emoji: '😐', label: '平淡', color: '#94A3B8', active: 'bg-slate-100 border-slate-400 text-slate-800 ring-2 ring-slate-400/20' },
+      { score: 2, emoji: '😮‍💨', label: '疲惫', color: '#F59E0B', active: 'bg-amber-50 border-amber-400 text-amber-700 ring-2 ring-amber-400/20' },
+      { score: 1, emoji: '🌧️', label: '低落', color: '#F43F5E', active: 'bg-rose-50 border-rose-400 text-rose-700 ring-2 ring-rose-400/20' }
+    ];
+    const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+
+    let logsMap = {};
+    let ghConfig = { owner: 'clankeynad', repo: 'daily-log-data', path: 'daily-logs.json', token: '' };
+    let activeTab = 'record';
+    let currentDate = getTodayStr();
+    let historyFilter = 'all';
+    let isSyncing = false;
+
+    // 表单当前状态
+    let formState = {
+      readMinutes: 0,
+      workMinutes: 0,
+      exerciseMinutes: 0,
+      exerciseTags: new Set(),
+      reviewed: false,
+      mood: 4
+    };
+
+    // =========================================================================
+    // 2. 基础工具函数
+    // =========================================================================
+    function getTodayStr() {
+      return formatDateObj(new Date());
+    }
+    function formatDateObj(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function parseDateStr(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+    function fmtHours(mins) {
+      if (!mins) return '0';
+      return (mins / 60).toFixed(1).replace(/\.0$/, '');
+    }
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // UTF-8 安全的 Base64 编解码
+    function utf8ToB64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+    function b64ToUtf8(b64) {
+      const bin = atob(b64.replace(/\s/g, ''));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    // =========================================================================
+    // 3. 初始化与 Tab 切换
+    // =========================================================================
+    function init() {
+      try {
+        const rawLogs = localStorage.getItem(KEY_LOGS);
+        if (rawLogs) logsMap = JSON.parse(rawLogs) || {};
+      } catch (e) { logsMap = {}; }
+
+      try {
+        const rawGh = localStorage.getItem(KEY_GH);
+        if (rawGh) ghConfig = { ...ghConfig, ...JSON.parse(rawGh) };
+      } catch (e) {}
+
+      loadDateToForm(currentDate);
+      refreshSaveBtnLabel();
+
+      if (ghConfig.token && ghConfig.owner && ghConfig.repo) {
+        syncGitHub({ mode: 'pull', silent: true });
+      } else {
+        setSyncPill('unconfigured');
+      }
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ['record', 'stats', 'history'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = `nav-btn flex flex-col items-center justify-center gap-0.5 transition-colors ${active ? 'text-indigo-600' : 'text-slate-400'}`;
+      });
+      window.scrollTo({ top: 0, behavior: 'instant' });
+
+      if (tab === 'stats') renderStats();
+      if (tab === 'history') renderHistory();
+    }
+
+    // =========================================================================
+    // 4. 今日记录表单逻辑
+    // =========================================================================
+    function loadDateToForm(dateStr) {
+      currentDate = dateStr;
+      document.getElementById('datePicker').value = dateStr;
+      const d = parseDateStr(dateStr);
+      document.getElementById('dateWeekday').textContent = WEEKDAYS[d.getDay()];
+
+      const isToday = dateStr === getTodayStr();
+      document.getElementById('jumpTodayBtn').classList.toggle('hidden', isToday);
+
+      const rec = logsMap[dateStr];
+      document.getElementById('loggedDot').classList.toggle('hidden', !rec);
+
+      document.getElementById('bookTitle').value = rec ? (rec.bookTitle || '') : '';
+      document.getElementById('workNote').value = rec ? (rec.workNote || '') : '';
+      document.getElementById('reviewNote').value = rec ? (rec.reviewNote || '') : '';
+
+      formState.readMinutes = rec ? (rec.readMinutes || 0) : 0;
+      formState.workMinutes = rec ? (rec.workMinutes || 0) : 0;
+      formState.exerciseMinutes = rec ? (rec.exerciseMinutes || 0) : 0;
+      formState.exerciseTags = new Set(rec ? (rec.exerciseTags || []) : []);
+      formState.reviewed = rec ? Boolean(rec.reviewed) : false;
+      formState.mood = rec ? (rec.mood || 4) : 4;
+
+      const hasReviewNote = Boolean(rec && rec.reviewNote);
+      document.getElementById('reviewNoteWrap').classList.toggle('hidden', !hasReviewNote);
+      document.getElementById('toggleReviewNoteBtn').textContent = hasReviewNote ? '收起复盘笔记' : '+ 写一句复盘';
+
+      renderRecentBooks();
+      updateFormUI();
+    }
+
+    function onDateChange(val) {
+      if (val) loadDateToForm(val);
+    }
+    function shiftDate(delta) {
+      const d = parseDateStr(currentDate);
+      d.setDate(d.getDate() + delta);
+      loadDateToForm(formatDateObj(d));
+    }
+    function goToday() {
+      loadDateToForm(getTodayStr());
+    }
+
+    function stepDuration(type, delta) {
+      const key = `${type}Minutes`;
+      formState[key] = Math.max(0, Math.min(1440, (formState[key] || 0) + delta));
+      updateFormUI();
+    }
+    function setDuration(type, val) {
+      formState[`${type}Minutes`] = val;
+      updateFormUI();
+    }
+    function toggleExerciseTag(btn) {
+      const tag = btn.dataset.exTag;
+      if (formState.exerciseTags.has(tag)) formState.exerciseTags.delete(tag);
+      else formState.exerciseTags.add(tag);
+      updateFormUI();
+    }
+    function setReviewed(val) {
+      formState.reviewed = val;
+      updateFormUI();
+    }
+    function toggleReviewNoteBox() {
+      const wrap = document.getElementById('reviewNoteWrap');
+      const hidden = wrap.classList.toggle('hidden');
+      document.getElementById('toggleReviewNoteBtn').textContent = hidden ? '+ 写一句复盘' : '收起复盘笔记';
+      if (!hidden) document.getElementById('reviewNote').focus();
+    }
+    function selectMood(score) {
+      formState.mood = score;
+      updateFormUI();
+    }
+
+    function renderRecentBooks() {
+      const wrap = document.getElementById('recentBooksWrap');
+      const seen = new Set();
+      const books = [];
+      Object.values(logsMap)
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .forEach(r => {
+          const b = (r.bookTitle || '').trim();
+          if (b && !seen.has(b) && books.length < 5) { seen.add(b); books.push(b); }
+        });
+
+      if (!books.length) { wrap.classList.add('hidden'); return; }
+      wrap.classList.remove('hidden');
+      wrap.innerHTML = books.map(b => `
+        <button type="button" onclick="document.getElementById('bookTitle').value='${esc(b).replace(/'/g, "\\'")}'"
+          class="px-2.5 py-1 rounded-full text-xs bg-indigo-50/70 text-indigo-700 font-medium active:scale-95 transition-transform">
+          📖 ${esc(b)}
+        </button>
+      `).join('');
+    }
+
+    function updateFormUI() {
+      // 阅读
+      const rm = formState.readMinutes;
+      document.getElementById('readDisplay').textContent = rm >= 60 ? `${rm} 分钟 (${fmtHours(rm)}h)` : `${rm} 分钟`;
+      document.getElementById('readStepperVal').textContent = `${rm}m`;
+      document.querySelectorAll('.pill-read').forEach(b => {
+        const active = Number(b.dataset.pillRead) === rm;
+        b.className = `pill-read h-9 rounded-xl text-xs font-semibold border active:scale-95 transition-all ${active ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-600'}`;
+      });
+
+      // 主业
+      const wm = formState.workMinutes;
+      document.getElementById('workDisplay').textContent = `${fmtHours(wm)} 小时`;
+      document.getElementById('workStepperVal').textContent = `${fmtHours(wm)}h`;
+      document.querySelectorAll('.pill-work').forEach(b => {
+        const active = Number(b.dataset.pillWork) === wm;
+        b.className = `pill-work h-9 rounded-xl text-xs font-semibold border active:scale-95 transition-all ${active ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-200 bg-slate-50 text-slate-600'}`;
+      });
+
+      // 运动
+      const em = formState.exerciseMinutes;
+      document.getElementById('exerciseDisplay').textContent = em >= 60 ? `${em} 分钟 (${fmtHours(em)}h)` : `${em} 分钟`;
+      document.getElementById('exerciseStepperVal').textContent = `${em}m`;
+      document.querySelectorAll('.pill-exercise').forEach(b => {
+        const active = Number(b.dataset.pillExercise) === em;
+        b.className = `pill-exercise h-9 rounded-xl text-xs font-semibold border active:scale-95 transition-all ${active ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-600'}`;
+      });
+      document.querySelectorAll('.ex-tag').forEach(b => {
+        const active = formState.exerciseTags.has(b.dataset.exTag);
+        b.className = `ex-tag px-2.5 py-1.5 rounded-lg text-xs font-medium border active:scale-95 transition-all ${active ? 'bg-emerald-50 border-emerald-400 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-600'}`;
+      });
+
+      // 复盘
+      const yesBtn = document.getElementById('reviewYesBtn');
+      const noBtn = document.getElementById('reviewNoBtn');
+      if (formState.reviewed) {
+        yesBtn.className = 'h-11 rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 transition-all bg-white text-emerald-700 shadow-sm';
+        noBtn.className = 'h-11 rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 transition-all text-slate-500';
+      } else {
+        yesBtn.className = 'h-11 rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 transition-all text-slate-500';
+        noBtn.className = 'h-11 rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 transition-all bg-white text-slate-800 shadow-sm';
+      }
+
+      // 心情
+      document.getElementById('moodRow').innerHTML = MOODS.map(m => {
+        const active = formState.mood === m.score;
+        return `
+          <button type="button" onclick="selectMood(${m.score})"
+            class="h-16 rounded-xl border flex flex-col items-center justify-center gap-1 active:scale-95 transition-all ${active ? m.active : 'bg-slate-50 border-slate-200/80 text-slate-600'}">
+            <span class="text-2xl leading-none">${m.emoji}</span>
+            <span class="text-[11px] font-semibold">${m.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function refreshSaveBtnLabel() {
+      const hasGh = Boolean(ghConfig.token && ghConfig.owner && ghConfig.repo);
+      document.getElementById('saveBtnText').textContent = hasGh ? '保存并同步到 GitHub' : '保存今日记录';
+    }
+
+    async function saveCurrentRecord() {
+      const rec = {
+        date: currentDate,
+        bookTitle: document.getElementById('bookTitle').value.trim(),
+        readMinutes: formState.readMinutes,
+        workMinutes: formState.workMinutes,
+        workNote: document.getElementById('workNote').value.trim(),
+        exerciseMinutes: formState.exerciseMinutes,
+        exerciseTags: Array.from(formState.exerciseTags),
+        reviewed: formState.reviewed,
+        reviewNote: document.getElementById('reviewNote').value.trim(),
+        mood: formState.mood,
+        updatedAt: Date.now()
+      };
+
+      logsMap[currentDate] = rec;
+      localStorage.setItem(KEY_LOGS, JSON.stringify(logsMap));
+      document.getElementById('loggedDot').classList.remove('hidden');
+      renderRecentBooks();
+
+      if (ghConfig.token && ghConfig.owner && ghConfig.repo) {
+        setSyncPill('local_saved');
+        showToast('已存本地，正在同步到 GitHub...', 'info');
+        await syncGitHub({ mode: 'push', silent: false });
+      } else {
+        setSyncPill('local_saved');
+        showToast(`已保存 ${currentDate} 的记录`, 'success');
+      }
+    }
+
+    // =========================================================================
+    // 5. 数据统计视图（KPI、16周热力图、14天趋势图、心情分布）
+    // =========================================================================
+    function renderStats() {
+      const records = Object.values(logsMap);
+      document.getElementById('statsEmptyBanner').classList.toggle('hidden', records.length > 0);
+
+      const totalReadM = records.reduce((s, r) => s + (r.readMinutes || 0), 0);
+      const totalWorkM = records.reduce((s, r) => s + (r.workMinutes || 0), 0);
+      const totalExM = records.reduce((s, r) => s + (r.exerciseMinutes || 0), 0);
+      const booksCount = new Set(records.map(r => (r.bookTitle || '').trim()).filter(Boolean)).size;
+      const exDays = records.filter(r => (r.exerciseMinutes || 0) > 0).length;
+      const revRate = records.length ? Math.round((records.filter(r => r.reviewed).length / records.length) * 100) : 0;
+
+      // 连续打卡天数
+      let streak = 0;
+      let cursor = parseDateStr(getTodayStr());
+      if (!logsMap[formatDateObj(cursor)]) cursor.setDate(cursor.getDate() - 1);
+      while (logsMap[formatDateObj(cursor)]) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+
+      document.getElementById('kpiDays').textContent = records.length;
+      document.getElementById('kpiStreak').textContent = streak;
+      document.getElementById('kpiReadH').textContent = fmtHours(totalReadM);
+      document.getElementById('kpiBooks').textContent = booksCount;
+      document.getElementById('kpiWorkH').textContent = fmtHours(totalWorkM);
+      document.getElementById('kpiReviewRate').textContent = `${revRate}%`;
+      document.getElementById('kpiExerciseH').textContent = fmtHours(totalExM);
+      document.getElementById('kpiExerciseDays').textContent = exDays;
+
+      renderHeatmap();
+      renderTrendChart();
+      renderMoodDistribution(records);
+    }
+
+    function getLevel(rec) {
+      if (!rec) return 0;
+      let s = 0;
+      if ((rec.readMinutes || 0) >= 15) s++;
+      if ((rec.workMinutes || 0) >= 60) s++;
+      if ((rec.exerciseMinutes || 0) >= 15) s++;
+      if (rec.reviewed) s++;
+      return Math.max(1, Math.min(4, s));
+    }
+
+    function renderHeatmap() {
+      const grid = document.getElementById('heatmapGrid');
+      const today = parseDateStr(getTodayStr());
+      const endDow = today.getDay();
+      const totalDays = 15 * 7 + endDow + 1;
+      const start = new Date(today);
+      start.setDate(today.getDate() - (totalDays - 1));
+
+      const colors = ['bg-slate-100', 'bg-emerald-200', 'bg-emerald-400', 'bg-emerald-500', 'bg-emerald-700'];
+      let html = '';
+      let cur = new Date(start);
+
+      for (let w = 0; w < 16; w++) {
+        html += `<div class="flex flex-col gap-1.5">`;
+        for (let d = 0; d < 7; d++) {
+          if (cur > today) {
+            html += `<div class="w-4 h-4 rounded-[4px] opacity-0"></div>`;
+          } else {
+            const ds = formatDateObj(cur);
+            const lvl = getLevel(logsMap[ds]);
+            html += `<button type="button" onclick="tapHeatmap('${ds}')" class="w-4 h-4 rounded-[4px] ${colors[lvl]} active:scale-125 transition-transform"></button>`;
+          }
+          cur.setDate(cur.getDate() + 1);
+        }
+        html += `</div>`;
+      }
+      grid.innerHTML = html;
+
+      // 自动滚动到最右侧最新一周
+      const scrollEl = document.getElementById('heatmapScroll');
+      requestAnimationFrame(() => { scrollEl.scrollLeft = scrollEl.scrollWidth; });
+    }
+
+    function tapHeatmap(ds) {
+      const tip = document.getElementById('heatmapTip');
+      const r = logsMap[ds];
+      if (!r) {
+        tip.innerHTML = `<span><b>${ds}</b> · 暂无记录</span><button onclick="editDate('${ds}')" class="ml-auto text-indigo-600 font-semibold">去补录 →</button>`;
+        return;
+      }
+      const m = MOODS.find(x => x.score === r.mood) || MOODS[2];
+      tip.innerHTML = `<span class="truncate"><b>${ds}</b> ${m.emoji} 📚${r.readMinutes||0}m 📈${fmtHours(r.workMinutes||0)}h 🏃${r.exerciseMinutes||0}m ${r.reviewed?'✅':'⏳'}</span><button onclick="editDate('${ds}')" class="ml-2 shrink-0 text-indigo-600 font-semibold">编辑</button>`;
+    }
+
+    function renderTrendChart() {
+      const wrap = document.getElementById('trendChartWrap');
+      const today = parseDateStr(getTodayStr());
+      const days = [];
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const ds = formatDateObj(d);
+        const r = logsMap[ds] || {};
+        const rH = (r.readMinutes || 0) / 60;
+        const wH = (r.workMinutes || 0) / 60;
+        const eH = (r.exerciseMinutes || 0) / 60;
+        days.push({ ds, label: `${d.getMonth() + 1}/${d.getDate()}`, rH, wH, eH, total: rH + wH + eH });
+      }
+
+      const maxH = Math.max(4, ...days.map(x => x.total));
+      const chartH = 120, barW = 16, gap = 14, padL = 24, padT = 14, padB = 22;
+      const svgW = padL + days.length * (barW + gap) + 6;
+      const svgH = padT + chartH + padB;
+
+      const lines = [0, 0.5, 1].map(p => {
+        const y = padT + chartH * (1 - p);
+        return `<line x1="${padL}" y1="${y}" x2="${svgW}" y2="${y}" stroke="#E2E8F0" stroke-dasharray="3 3" /><text x="${padL - 4}" y="${y + 3}" text-anchor="end" fill="#94A3B8" font-size="9">${(maxH * p).toFixed(0)}h</text>`;
+      }).join('');
+
+      const bars = days.map((d, i) => {
+        const x = padL + i * (barW + gap) + 4;
+        const hE = (d.eH / maxH) * chartH;
+        const hW = (d.wH / maxH) * chartH;
+        const hR = (d.rH / maxH) * chartH;
+        const yE = padT + chartH - hE;
+        const yW = yE - hW;
+        const yR = yW - hR;
+        return `
+          <g onclick="editDate('${d.ds}')" class="cursor-pointer">
+            ${hE > 0 ? `<rect x="${x}" y="${yE}" width="${barW}" height="${hE}" rx="2" fill="#10B981" />` : ''}
+            ${hW > 0 ? `<rect x="${x}" y="${yW}" width="${barW}" height="${hW}" rx="2" fill="#FBBF24" />` : ''}
+            ${hR > 0 ? `<rect x="${x}" y="${yR}" width="${barW}" height="${hR}" rx="2" fill="#6366F1" />` : ''}
+            <text x="${x + barW / 2}" y="${padT + chartH + 14}" text-anchor="middle" fill="#64748B" font-size="9">${d.label}</text>
+          </g>
+        `;
+      }).join('');
+
+      wrap.innerHTML = `<svg viewBox="0 0 ${svgW} ${svgH}" class="w-full min-w-[440px] h-auto">${lines}${bars}</svg>`;
+    }
+
+    function renderMoodDistribution(records) {
+      const bar = document.getElementById('moodBarWrap');
+      const legend = document.getElementById('moodLegend');
+      if (!records.length) {
+        bar.innerHTML = '';
+        legend.innerHTML = '<span class="text-slate-400">暂无心情记录</span>';
+        return;
+      }
+      const counts = {};
+      MOODS.forEach(m => counts[m.score] = 0);
+      records.forEach(r => { if (counts[r.mood] !== undefined) counts[r.mood]++; });
+
+      bar.innerHTML = MOODS.map(m => {
+        const pct = (counts[m.score] / records.length) * 100;
+        return pct > 0 ? `<div style="width:${pct}%;background:${m.color}" title="${m.label}: ${counts[m.score]}天"></div>` : '';
+      }).join('');
+
+      legend.innerHTML = MOODS.map(m => {
+        const c = counts[m.score];
+        const pct = Math.round((c / records.length) * 100);
+        return `<span class="inline-flex items-center gap-1">${m.emoji} ${m.label} <b class="text-slate-800">${c}</b><span class="text-slate-400">(${pct}%)</span></span>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. 历史足迹视图
+    // =========================================================================
+    function setHistoryFilter(f) {
+      historyFilter = f;
+      document.querySelectorAll('.hfilter-btn').forEach(btn => {
+        const active = btn.dataset.hfilter === f;
+        btn.className = `hfilter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`;
+      });
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const listEl = document.getElementById('historyList');
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const all = Object.values(logsMap).sort((a, b) => b.date.localeCompare(a.date));
+
+      const filtered = all.filter(r => {
+        if (historyFilter === 'reviewed' && !r.reviewed) return false;
+        if (historyFilter.startsWith('mood') && String(r.mood) !== historyFilter.replace('mood', '')) return false;
+        if (q) {
+          const txt = [r.date, r.bookTitle, r.workNote, r.reviewNote, ...(r.exerciseTags || [])].join(' ').toLowerCase();
+          if (!txt.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">${all.length ? '没有匹配的记录' : '还没有历史足迹，快去记下第一天吧 ✨'}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(r => {
+        const d = parseDateStr(r.date);
+        const m = MOODS.find(x => x.score === r.mood) || MOODS[2];
+        const exTags = (r.exerciseTags || []).length ? ` (${r.exerciseTags.join('/')})` : '';
+        return `
+          <div onclick="editDate('${r.date}')" class="bg-white rounded-2xl p-4 shadow-card border border-slate-100 active:scale-[0.99] transition-transform space-y-2.5 cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-slate-900">${r.date}</span>
+                <span class="text-xs text-slate-400">${WEEKDAYS[d.getDay()]}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${m.active}">${m.emoji} ${m.label}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${r.reviewed ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${r.reviewed ? '✅已复盘' : '⏳未复盘'}</span>
+                <button type="button" onclick="event.stopPropagation(); askDelete('${r.date}')" class="p-1 text-slate-300 hover:text-rose-500" title="删除">✕</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-medium">📚 ${r.bookTitle ? `《${esc(r.bookTitle)}》` : '阅读'} ${r.readMinutes || 0}m</span>
+              <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-medium">📈 主业 ${fmtHours(r.workMinutes || 0)}h</span>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-medium">🏃 运动 ${r.exerciseMinutes || 0}m${esc(exTags)}</span>
+            </div>
+
+            ${(r.workNote || r.reviewNote) ? `
+              <div class="pt-2 border-t border-slate-100 space-y-1 text-xs text-slate-600">
+                ${r.workNote ? `<p><span class="font-semibold text-slate-700">焦点：</span>${esc(r.workNote)}</p>` : ''}
+                ${r.reviewNote ? `<p><span class="font-semibold text-slate-700">复盘：</span>${esc(r.reviewNote)}</p>` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function editDate(dateStr) {
+      loadDateToForm(dateStr);
+      switchTab('record');
+      showToast(`已切换到 ${dateStr}`, 'info');
+    }
+
+    function askDelete(dateStr) {
+      openConfirm('删除记录', `确定要删除 ${dateStr} 的记录吗？`, async () => {
+        delete logsMap[dateStr];
+        localStorage.setItem(KEY_LOGS, JSON.stringify(logsMap));
+        if (currentDate === dateStr) loadDateToForm(dateStr);
+        renderHistory();
+        showToast(`已删除 ${dateStr}`, 'info');
+        if (ghConfig.token) await syncGitHub({ mode: 'push', silent: true });
+      });
+    }
+
+    // =========================================================================
+    // 7. GitHub 私有仓库同步引擎（方案 B）
+    // =========================================================================
+    function setSyncPill(state) {
+      const dot = document.getElementById('syncDot');
+      const txt = document.getElementById('syncText');
+      const map = {
+        synced: { d: 'bg-emerald-500', t: '已同步' },
+        syncing: { d: 'bg-amber-400 animate-pulse', t: '同步中...' },
+        local_saved: { d: 'bg-indigo-500', t: '本地已保存' },
+        error: { d: 'bg-rose-500', t: '同步异常' },
+        unconfigured: { d: 'bg-slate-400', t: '未配置同步' }
+      };
+      const c = map[state] || map.unconfigured;
+      dot.className = `w-2 h-2 rounded-full ${c.d}`;
+      txt.textContent = c.t;
+    }
+
+    function openSettingsSheet() {
+      document.getElementById('ghOwner').value = ghConfig.owner || 'clankeynad';
+      document.getElementById('ghRepo').value = ghConfig.repo || 'daily-log-data';
+      document.getElementById('ghPath').value = ghConfig.path || 'daily-logs.json';
+      document.getElementById('ghToken').value = ghConfig.token || '';
+      document.getElementById('syncMsgBox').classList.add('hidden');
+      document.getElementById('settingsSheet').classList.remove('hidden');
+    }
+
+    function closeSettingsSheet() {
+      document.getElementById('settingsSheet').classList.add('hidden');
+    }
+
+    function toggleTokenVis() {
+      const inp = document.getElementById('ghToken');
+      const btn = document.getElementById('toggleTokenBtn');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      btn.textContent = inp.type === 'password' ? '显示' : '隐藏';
+    }
+
+    function showSyncBox(msg, type = 'info') {
+      const box = document.getElementById('syncMsgBox');
+      box.classList.remove('hidden');
+      const cls = {
+        success: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+        error: 'bg-rose-50 border-rose-200 text-rose-700',
+        info: 'bg-indigo-50 border-indigo-200 text-indigo-800'
+      }[type];
+      box.className = `text-xs p-3 rounded-xl border ${cls}`;
+      box.textContent = msg;
+    }
+
+    function saveGhInputs() {
+      ghConfig = {
+        owner: document.getElementById('ghOwner').value.trim(),
+        repo: document.getElementById('ghRepo').value.trim(),
+        path: document.getElementById('ghPath').value.trim().replace(/^\/+/, '') || 'daily-logs.json',
+        token: document.getElementById('ghToken').value.trim()
+      };
+      localStorage.setItem(KEY_GH, JSON.stringify(ghConfig));
+      refreshSaveBtnLabel();
+      return ghConfig;
+    }
+
+    function ghHeaders(token) {
+      return {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Content-Type': 'application/json'
+      };
+    }
+
+    function ghErrText(status, raw) {
+      if (status === 401) return 'Token 无效或已过期（401），请检查是否复制完整。';
+      if (status === 403) return '权限不足（403），请确认 Token 已勾选目标仓库的 Contents: Read and write 权限。';
+      if (status === 404) return '未找到仓库或路径（404），请确认私有仓库已创建且名称拼写正确。';
+      if (status === 409) return '文件版本冲突（409），请重试一次。';
+      return `同步失败（HTTP ${status}）：${raw || '请检查网络'}`;
+    }
+
+    function mergeMaps(localM, remoteM) {
+      const res = { ...remoteM };
+      Object.entries(localM).forEach(([k, v]) => {
+        if (!res[k] || (v.updatedAt || 0) >= (res[k].updatedAt || 0)) res[k] = v;
+      });
+      return res;
+    }
+
+    async function fetchGhFile(cfg) {
+      const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path}?t=${Date.now()}`;
+      const res = await fetch(url, { headers: ghHeaders(cfg.token), cache: 'no-store' });
+      if (res.status === 404) {
+        const repoRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`, { headers: ghHeaders(cfg.token), cache: 'no-store' });
+        if (!repoRes.ok) throw { status: repoRes.status, message: ghErrText(repoRes.status) };
+        return { exists: false, sha: null, data: {} };
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw { status: res.status, message: ghErrText(res.status, err.message) };
+      }
+      const json = await res.json();
+      const text = b64ToUtf8(json.content || '');
+      const parsed = text.trim() ? JSON.parse(text) : {};
+      return { exists: true, sha: json.sha, data: parsed.records || parsed || {} };
+    }
+
+    async function putGhFile(cfg, records, sha) {
+      const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path}`;
+      const payload = JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), records }, null, 2);
+      const body = { message: `update daily-log ${getTodayStr()}`, content: utf8ToB64(payload) };
+      if (sha) body.sha = sha;
+      const res = await fetch(url, { method: 'PUT', headers: ghHeaders(cfg.token), body: JSON.stringify(body) });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw { status: res.status, message: ghErrText(res.status, err.message) };
+      }
+    }
+
+    async function syncGitHub({ mode = 'pull', silent = false } = {}) {
+      if (!ghConfig.token || !ghConfig.owner || !ghConfig.repo) {
+        setSyncPill('unconfigured');
+        return { ok: false, msg: '请完整填写用户名、仓库名和 Token' };
+      }
+      if (isSyncing) return { ok: false, msg: '正在同步中，请稍候' };
+      isSyncing = true;
+      setSyncPill('syncing');
+
+      try {
+        const remote = await fetchGhFile(ghConfig);
+        if (!remote.exists && mode === 'pull') {
+          setSyncPill('synced');
+          const msg = `连接成功！云端尚无 ${ghConfig.path}，首次保存记录时将自动创建。`;
+          if (!silent) showToast(msg, 'success');
+          return { ok: true, msg };
+        }
+
+        logsMap = mergeMaps(logsMap, remote.data);
+        localStorage.setItem(KEY_LOGS, JSON.stringify(logsMap));
+        loadDateToForm(currentDate);
+        if (activeTab === 'stats') renderStats();
+        if (activeTab === 'history') renderHistory();
+
+        if (mode === 'push') {
+          await putGhFile(ghConfig, logsMap, remote.sha);
+          setSyncPill('synced');
+          if (!silent) showToast('已同步到 GitHub 私有仓库 ✅', 'success');
+          return { ok: true, msg: '推送成功！云端已更新。' };
+        } else {
+          setSyncPill('synced');
+          const msg = `连接成功！已合并云端数据（共 ${Object.keys(logsMap).length} 条记录）。`;
+          if (!silent) showToast(msg, 'success');
+          return { ok: true, msg };
+        }
+      } catch (e) {
+        setSyncPill('error');
+        const msg = e.message || '网络异常，无法连接 GitHub';
+        if (!silent) showToast(msg, 'error');
+        return { ok: false, msg };
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function testAndPullGitHub() {
+      const cfg = saveGhInputs();
+      if (!cfg.owner || !cfg.repo || !cfg.token) {
+        showSyncBox('请先填好用户名、私有仓库名和 Token。', 'error');
+        return;
+      }
+      showSyncBox('正在连接 GitHub...', 'info');
+      const res = await syncGitHub({ mode: 'pull', silent: true });
+      showSyncBox(res.msg, res.ok ? 'success' : 'error');
+    }
+
+    async function manualPushGitHub() {
+      const cfg = saveGhInputs();
+      if (!cfg.owner || !cfg.repo || !cfg.token) {
+        showSyncBox('请先填好用户名、私有仓库名和 Token。', 'error');
+        return;
+      }
+      showSyncBox('正在推送到 GitHub...', 'info');
+      const res = await syncGitHub({ mode: 'push', silent: true });
+      showSyncBox(res.msg, res.ok ? 'success' : 'error');
+    }
+
+    // =========================================================================
+    // 8. 导入导出、示例数据、弹窗与 Toast
+    // =========================================================================
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify({ version: 1, records: logsMap }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `daily-logs-${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已导出 JSON 备份', 'success');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const imported = parsed.records || parsed;
+          if (typeof imported !== 'object' || Array.isArray(imported)) throw new Error();
+          logsMap = mergeMaps(logsMap, imported);
+          localStorage.setItem(KEY_LOGS, JSON.stringify(logsMap));
+          loadDateToForm(currentDate);
+          if (activeTab === 'stats') renderStats();
+          if (activeTab === 'history') renderHistory();
+          closeSettingsSheet();
+          showToast('导入并合并成功', 'success');
+        } catch {
+          showToast('JSON 格式有误，导入失败', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function loadDemoData() {
+      const today = parseDateStr(getTodayStr());
+      const books = ['穷查理宝典', '穷查理宝典', '原则', '纳瓦尔宝典'];
+      const tags = [['力量'], ['有氧'], ['拉伸'], ['散步']];
+      for (let i = 0; i < 12; i++) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const ds = formatDateObj(d);
+        if (logsMap[ds]) continue;
+        logsMap[ds] = {
+          date: ds,
+          bookTitle: books[i % books.length],
+          readMinutes: [30, 45, 60, 15, 90][i % 5],
+          workMinutes: [120, 180, 240, 60, 150][i % 5],
+          workNote: i % 2 === 0 ? '财报研读与持仓逻辑梳理' : '主业核心任务推进',
+          exerciseMinutes: i % 3 === 0 ? 0 : [30, 45, 60][i % 3],
+          exerciseTags: i % 3 === 0 ? [] : tags[i % tags.length],
+          reviewed: i % 4 !== 3,
+          reviewNote: i % 2 === 0 ? '保持节奏，少看盘面噪音，聚焦长期复利。' : '运动后精力恢复很快，明天继续早睡。',
+          mood: [5, 4, 4, 3, 5, 2, 4, 5, 3, 4, 4, 5][i],
+          isDemo: true,
+          updatedAt: Date.now() - i * 86400000
+        };
+      }
+      localStorage.setItem(KEY_LOGS, JSON.stringify(logsMap));
+      loadDateToForm(currentDate);
+      if (activeTab === 'stats') renderStats();
+      if (activeTab === 'history') renderHistory();
+      closeSettingsSheet();
+      showToast('已加载 12 天示例数据', 'success');
+    }
+
+    function askClearDemo() {
+      closeSettingsSheet();
+      openConfirm('清空示例数据', '仅删除演示数据，保留你自己填写的真实记录，确定继续吗？', () => {
+        Object.keys(logsMap).forEach(k => { if (logsMap[k].isDemo) delete logsMap[k]; });
+        localStorage.setItem(KEY_LOGS, JSON.stringify(logsMap));
+        loadDateToForm(currentDate);
+        if (activeTab === 'stats') renderStats();
+        if (activeTab === 'history') renderHistory();
+        showToast('已清空示例数据', 'info');
+      });
+    }
+
+    function openConfirm(title, desc, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmDesc').textContent = desc;
+      document.getElementById('confirmOkBtn').onclick = () => { closeConfirm(); onOk(); };
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+    function closeConfirm() {
+      document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastBox');
+      const bg = { success: 'bg-emerald-600', error: 'bg-rose-600', info: 'bg-slate-900' }[type] || 'bg-slate-900';
+      const el = document.createElement('div');
+      el.className = `${bg} text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg animate-fade text-center`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 250); }, 2400);
+    }
+
+    document.getElementById('settingsSheet').addEventListener('click', e => {
+      if (e.target.id === 'settingsSheet') closeSettingsSheet();
+    });
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
