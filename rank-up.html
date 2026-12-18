@@ -1,0 +1,2753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="和谐上分日记" />
+  <title>和谐上分日记</title>
+  <style>
+    /* ==================== 设计变量与基础重置 ==================== */
+    :root {
+      --bg: #F5F7FA;
+      --card: #FFFFFF;
+      --border: #E8EEF5;
+      --border-strong: #CBD5E1;
+      --text: #0F172A;
+      --text-sub: #475569;
+      --text-muted: #94A3B8;
+      --blue: #2563EB;
+      --blue-soft: #EFF6FF;
+      --green: #10B981;
+      --green-soft: #ECFDF5;
+      --indigo: #4F46E5;
+      --indigo-soft: #EEF2FF;
+      --amber: #F59E0B;
+      --amber-soft: #FFFBEB;
+      --red: #EF4444;
+      --red-soft: #FEF2F2;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-card: 0 2px 12px rgba(15, 23, 42, 0.04);
+      --shadow-float: 0 8px 24px rgba(37, 99, 235, 0.28);
+      --shadow-sheet: 0 -8px 32px rgba(15, 23, 42, 0.14);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+      background-color: #EBF0F6;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* ==================== 移动端画布容器 ==================== */
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+      padding-bottom: calc(88px + var(--safe-bottom));
+      box-shadow: 0 0 40px rgba(15, 23, 42, 0.06);
+    }
+
+    /* 首次访问示例提示条 */
+    .sample-banner {
+      background: linear-gradient(90deg, #EFF6FF 0%, #EEF2FF 100%);
+      border-bottom: 1px solid #DBEAFE;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: #1E40AF;
+    }
+    .sample-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .btn-sample-start {
+      background: var(--blue);
+      color: #FFF;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .btn-sample-close {
+      color: #64748B;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    /* 顶部导航栏 */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(245, 247, 250, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 13px 14px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .brand-title {
+      font-size: 17.5px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .season-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border: 1px solid #DBEAFE;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 92px;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .sync-pill-btn {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-sub);
+      box-shadow: var(--shadow-card);
+      transition: transform 0.15s;
+    }
+    .sync-pill-btn:active { transform: scale(0.95); }
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94A3B8;
+      flex-shrink: 0;
+    }
+    .sync-dot.synced { background: var(--green); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18); }
+    .sync-dot.syncing { background: var(--blue); animation: pulseDot 1s infinite; }
+    .sync-dot.error { background: var(--red); box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18); }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-sub);
+      box-shadow: var(--shadow-card);
+      transition: transform 0.15s;
+    }
+    .icon-btn:active { transform: scale(0.94); }
+
+    /* 主内容区域 */
+    .main-content { padding: 6px 14px 16px; }
+    .stack-12 > * + * { margin-top: 12px; }
+    .stack-10 > * + * { margin-top: 10px; }
+
+    /* 通用卡片 */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px;
+      box-shadow: var(--shadow-card);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 11px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 连败熔断提醒条 */
+    .alert-banner {
+      background: var(--amber-soft);
+      border: 1px solid #FDE68A;
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      color: #92400E;
+      font-size: 12.5px;
+    }
+    .alert-banner strong {
+      display: block;
+      font-size: 13px;
+      color: #78350F;
+      margin-bottom: 2px;
+    }
+
+    /* 模式切换小胶囊 */
+    .mode-switch {
+      display: inline-flex;
+      background: #F1F5F9;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+    .mode-switch button {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-sub);
+      transition: all 0.18s;
+    }
+    .mode-switch button.active {
+      background: #FFF;
+      color: var(--blue);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    /* 赛季目标主卡 */
+    .hero-score-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 6px 0 10px;
+    }
+    .hero-score-main { display: flex; align-items: baseline; gap: 5px; }
+    .score-big {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      color: var(--text);
+      line-height: 1;
+    }
+    .score-unit { font-size: 14px; font-weight: 700; color: var(--blue); }
+    .score-target { font-size: 12.5px; color: var(--text-muted); font-weight: 600; }
+    .progress-track {
+      width: 100%;
+      height: 9px;
+      background: #EFF3F8;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3B82F6 0%, #2563EB 100%);
+      transition: width 0.35s ease;
+    }
+    .progress-fill.green { background: linear-gradient(90deg, #34D399 0%, #10B981 100%); }
+    .progress-fill.indigo { background: linear-gradient(90deg, #818CF8 0%, #4F46E5 100%); }
+
+    .stat-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .stat-mini-box {
+      background: #F8FAFC;
+      border: 1px solid #EEF2F6;
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+    .stat-mini-label { font-size: 11px; color: var(--text-muted); }
+    .stat-mini-val { font-size: 13.5px; font-weight: 800; color: var(--text); margin-top: 2px; }
+
+    /* 今日节奏分段进度条 */
+    .rhythm-segments { display: flex; gap: 5px; margin: 10px 0 10px; }
+    .rhythm-seg {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: #E2E8F0;
+      transition: background 0.25s;
+    }
+    .rhythm-seg.done { background: var(--blue); }
+    .rhythm-seg.over { background: var(--green); }
+    .btn-share-report {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-soft);
+      padding: 5px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-share-report:active { opacity: 0.75; }
+
+    /* 分段控制器 */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #E8EEF5;
+      padding: 3px;
+      border-radius: 14px;
+      gap: 3px;
+    }
+    .segmented button {
+      padding: 8px 10px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+      transition: all 0.18s;
+    }
+    .segmented button.active {
+      background: #FFF;
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    /* 筛选药丸 */
+    .pill-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .pill-row::-webkit-scrollbar { display: none; }
+    .filter-pill {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #FFF;
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      transition: all 0.15s;
+    }
+    .filter-pill.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #FFF;
+    }
+
+    /* 徽章 */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .badge-blue { background: var(--blue-soft); color: var(--blue); }
+    .badge-green { background: var(--green-soft); color: #059669; }
+    .badge-indigo { background: var(--indigo-soft); color: var(--indigo); }
+    .badge-amber { background: var(--amber-soft); color: #D97706; }
+    .badge-red { background: var(--red-soft); color: var(--red); }
+    .badge-gray { background: #F1F5F9; color: var(--text-sub); }
+
+    /* 练习目标卡片 */
+    .goal-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px;
+      box-shadow: var(--shadow-card);
+    }
+    .goal-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .goal-title { font-size: 16px; font-weight: 800; color: var(--text); }
+    .goal-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .checklist {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+    .check-box {
+      width: 18px;
+      height: 18px;
+      border-radius: 6px;
+      border: 1.5px solid #CBD5E1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .check-item.done .check-box { background: var(--green); border-color: var(--green); color: #FFF; }
+    .check-item.done span { text-decoration: line-through; color: var(--text-muted); }
+
+    .inline-add-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .inline-add-input {
+      flex: 1;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      font-size: 12px;
+    }
+    .inline-add-input:focus { border-color: var(--blue); background: #FFF; }
+    .inline-add-btn {
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: #EFF6FF;
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .goal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .btn-primary-sm {
+      background: var(--blue);
+      color: #FFF;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-primary-sm.indigo { background: var(--indigo); }
+    .btn-primary-sm:active { transform: scale(0.97); }
+    .btn-ghost-xs {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 6px 8px;
+      border-radius: 8px;
+    }
+    .btn-ghost-xs:active { background: #F1F5F9; }
+
+    /* 对局历史卡片 */
+    .match-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 14px;
+      box-shadow: var(--shadow-card);
+    }
+    .match-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .match-hero-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .result-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .result-dot.win { background: var(--green-soft); color: #059669; }
+    .result-dot.loss { background: var(--red-soft); color: var(--red); }
+    .match-delta { font-size: 15px; font-weight: 800; }
+    .match-delta.pos { color: #059669; }
+    .match-delta.neg { color: var(--red); }
+    .match-delta.zero { color: var(--text-muted); }
+    .match-note {
+      margin-top: 8px;
+      padding: 7px 10px;
+      background: #F8FAFC;
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    /* 2x2 KPI 网格 */
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: var(--shadow-card);
+    }
+    .kpi-label { font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
+    .kpi-value { font-size: 22px; font-weight: 800; color: var(--text); margin-top: 4px; }
+    .kpi-sub { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+
+    /* 底部导航栏 + 中央凸起 FAB */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 430px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px calc(8px + var(--safe-bottom));
+      display: grid;
+      grid-template-columns: 1fr 1fr 72px 1fr 1fr;
+      align-items: end;
+      z-index: 30;
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 4px 0;
+    }
+    .nav-item.active { color: var(--blue); }
+    .nav-item svg { width: 22px; height: 22px; }
+    .fab-wrap { display: flex; flex-direction: column; align-items: center; margin-top: -24px; }
+    .fab-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+      color: #FFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-float);
+      border: 3px solid #FFF;
+      transition: transform 0.15s;
+    }
+    .fab-btn:active { transform: scale(0.92); }
+    .fab-label { font-size: 10.5px; font-weight: 700; color: var(--blue); margin-top: 3px; }
+
+    /* 底部抽屉 */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      animation: fadeIn 0.18s ease;
+    }
+    .sheet-panel {
+      width: 100%;
+      max-width: 430px;
+      max-height: 90dvh;
+      background: #FFF;
+      border-radius: 24px 24px 0 0;
+      box-shadow: var(--shadow-sheet);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      padding-bottom: var(--safe-bottom);
+    }
+    .sheet-header {
+      padding: 15px 18px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .sheet-title { font-size: 16px; font-weight: 800; }
+    .sheet-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #F1F5F9;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+    .sheet-body {
+      padding: 16px 18px 22px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* 表单元素 */
+    .field { margin-bottom: 13px; }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+    .input-box {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      font-size: 14px;
+      color: var(--text);
+    }
+    .input-box:focus { border-color: var(--blue); background: #FFF; }
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #F1F5F9;
+      color: var(--text-sub);
+      border: 1px solid transparent;
+    }
+    .chip.active { background: var(--blue-soft); color: var(--blue); border-color: #93C5FD; }
+    .chip.active-amber { background: var(--amber-soft); color: #B45309; border-color: #FCD34D; }
+    .chip.active-indigo { background: var(--indigo-soft); color: var(--indigo); border-color: #A5B4FC; }
+
+    .outcome-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .outcome-btn {
+      padding: 13px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      border: 2px solid #E2E8F0;
+      background: #F8FAFC;
+      color: var(--text-sub);
+    }
+    .outcome-btn.win-active { background: var(--green-soft); border-color: var(--green); color: #059669; }
+    .outcome-btn.loss-active { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+
+    .btn-block {
+      width: 100%;
+      padding: 13px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      background: var(--blue);
+      color: #FFF;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.24);
+    }
+    .btn-block:active { transform: scale(0.98); }
+    .btn-secondary {
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      background: #F1F5F9;
+      color: var(--text);
+    }
+    .btn-danger-soft {
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    /* 信息提示框 */
+    .info-box {
+      padding: 11px 13px;
+      border-radius: 13px;
+      background: var(--blue-soft);
+      border: 1px solid #DBEAFE;
+      font-size: 12px;
+      color: #1E40AF;
+      line-height: 1.55;
+    }
+
+    /* 确认弹窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(15, 23, 42, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 330px;
+      background: #FFF;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.2);
+    }
+
+    /* 顶部轻提示 Toast */
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 90;
+      background: rgba(15, 23, 42, 0.92);
+      color: #FFF;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      max-width: 90vw;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .empty-state { text-align: center; padding: 34px 16px; color: var(--text-muted); }
+    .empty-state p { font-size: 13px; margin-top: 8px; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 首次访问示例提示条 -->
+    <div id="sample-banner" class="sample-banner hidden">
+      <div class="sample-banner-left">
+        <span>✨</span>
+        <span>当前为示例数据，点此开启我的空白赛季</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+        <button class="btn-sample-start" onclick="startBlankSeason()">开启空白赛季</button>
+        <button class="btn-sample-close" onclick="dismissSampleBanner()" aria-label="关闭提示">✕</button>
+      </div>
+    </div>
+
+    <!-- 顶部栏 -->
+    <header class="app-header">
+      <div class="brand-wrap">
+        <span class="brand-title">和谐上分日记</span>
+        <span id="header-season-badge" class="season-pill">S42 冲分季</span>
+      </div>
+      <div class="header-right">
+        <button class="sync-pill-btn" onclick="openSyncSheet()" aria-label="同步设置">
+          <span id="sync-status-dot" class="sync-dot"></span>
+          <span id="sync-status-text">本地模式</span>
+        </button>
+        <button class="icon-btn" onclick="openSettingsSheet()" aria-label="设置与备份">
+          <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- ==================== TAB 1: 看板 ==================== -->
+      <section id="tab-dashboard" class="stack-12">
+        <!-- 连败熔断温柔提醒条 -->
+        <div id="loss-alert-banner" class="alert-banner hidden">
+          <span style="font-size:18px;line-height:1;">🍵</span>
+          <div>
+            <strong id="loss-alert-title">和谐上分提醒：已连败 3 场</strong>
+            <span>先喝口水缓一缓，保持好心态~ 也可以去打把匹配练练手感。</span>
+          </div>
+        </div>
+
+        <!-- 赛季目标主卡 -->
+        <div class="card">
+          <div class="card-header" style="margin-bottom:8px;">
+            <div class="mode-switch">
+              <button id="mode-btn-star" onclick="switchMode('star')">排位星数</button>
+              <button id="mode-btn-peak" onclick="switchMode('peak')">巅峰积分</button>
+            </div>
+            <button class="btn-ghost-xs" onclick="openSettingsSheet()" style="color:var(--blue);font-weight:700;">编辑目标 ›</button>
+          </div>
+
+          <div class="hero-score-row">
+            <div class="hero-score-main tabular">
+              <span id="dash-current-score" class="score-big">28</span>
+              <span id="dash-score-unit" class="score-unit">星</span>
+            </div>
+            <div class="score-target tabular">
+              目标 <span id="dash-target-score" style="color:var(--text);font-weight:800;">50</span><span id="dash-target-unit">星</span>
+              · <span id="dash-pct" style="color:var(--blue);font-weight:800;">56%</span>
+            </div>
+          </div>
+
+          <div class="progress-track">
+            <div id="dash-progress-fill" class="progress-fill" style="width:56%;"></div>
+          </div>
+
+          <div class="stat-mini-grid tabular">
+            <div class="stat-mini-box">
+              <div class="stat-mini-label">距离目标</div>
+              <div id="dash-remain" class="stat-mini-val">22星</div>
+            </div>
+            <div class="stat-mini-box">
+              <div class="stat-mini-label">目标日期</div>
+              <div id="dash-days-left" class="stat-mini-val">剩25天</div>
+            </div>
+            <div class="stat-mini-box">
+              <div class="stat-mini-label">日均需净胜</div>
+              <div id="dash-daily-need" class="stat-mini-val" style="color:var(--blue);">+0.9星</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 今日节奏卡 -->
+        <div class="card">
+          <div class="card-header" style="margin-bottom:4px;">
+            <div class="card-title">
+              <span>今日节奏</span>
+              <span id="dash-today-count" class="badge badge-blue tabular">0 / 5 局</span>
+            </div>
+            <button class="btn-share-report" onclick="copyTodayReport()">
+              <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2"/>
+              </svg>
+              <span>复制今日微信战报</span>
+            </button>
+          </div>
+          <div id="dash-rhythm-segments" class="rhythm-segments"></div>
+          <div class="stat-mini-grid tabular" style="margin-top:8px;">
+            <div class="stat-mini-box">
+              <div class="stat-mini-label">今日胜 / 负</div>
+              <div id="dash-today-wl" class="stat-mini-val">0胜 0负</div>
+            </div>
+            <div class="stat-mini-box">
+              <div class="stat-mini-label">今日练习局</div>
+              <div id="dash-today-prac" class="stat-mini-val" style="color:var(--indigo);">0 局</div>
+            </div>
+            <div class="stat-mini-box">
+              <div class="stat-mini-label">今日净分变化</div>
+              <div id="dash-today-delta" class="stat-mini-val">0星</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 重点练习与组合速览 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">重点练习与组合速览</div>
+            <button class="btn-ghost-xs" onclick="switchTab('practice')" style="color:var(--blue);font-weight:700;">全部目标 ›</button>
+          </div>
+          <div id="dash-practice-snapshot" class="stack-10"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: 练习 ==================== -->
+      <section id="tab-practice" class="stack-12 hidden">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="segmented" style="flex:1;">
+            <button id="prac-sub-hero" class="active" onclick="setPracticeSubtab('hero')">练英雄目标</button>
+            <button id="prac-sub-combo" onclick="setPracticeSubtab('combo')">上分组合目标</button>
+          </div>
+          <button class="btn-primary-sm" onclick="openGoalModal()" style="height:40px;padding:0 13px;flex-shrink:0;">+ 新建</button>
+        </div>
+        <div id="practice-list" class="stack-12"></div>
+      </section>
+
+      <!-- ==================== TAB 3: 战绩 ==================== -->
+      <section id="tab-records" class="stack-12 hidden">
+        <div id="history-filter-pills" class="pill-row"></div>
+        <div id="history-list" class="stack-10"></div>
+      </section>
+
+      <!-- ==================== TAB 4: 走势 ==================== -->
+      <section id="tab-trends" class="stack-12 hidden">
+        <!-- 2x2 核心 KPI -->
+        <div class="kpi-grid tabular">
+          <div class="kpi-card">
+            <div class="kpi-label">上分总场次</div>
+            <div id="kpi-total-games" class="kpi-value">0</div>
+            <div id="kpi-total-wl" class="kpi-sub">0胜 0负</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">上分总胜率</div>
+            <div id="kpi-winrate" class="kpi-value" style="color:var(--blue);">0%</div>
+            <div id="kpi-net-delta" class="kpi-sub">净变动 0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">当前 / 最高连胜</div>
+            <div id="kpi-streak" class="kpi-value" style="color:var(--green);">0 / 0</div>
+            <div class="kpi-sub">稳住节奏</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">累计练习局数</div>
+            <div id="kpi-practice-games" class="kpi-value" style="color:var(--indigo);">0</div>
+            <div id="kpi-practice-sub" class="kpi-sub">0 个练习目标</div>
+          </div>
+        </div>
+
+        <!-- 交互式浅色 SVG 折线图 -->
+        <div class="card">
+          <div class="card-header" style="margin-bottom:8px;">
+            <div class="card-title"><span id="trend-chart-title">排位星数走势</span></div>
+            <span id="trend-target-tag" class="badge badge-blue tabular">目标 50星</span>
+          </div>
+          <div id="trend-chart-wrap" style="width:100%;overflow:hidden;"></div>
+          <div id="trend-detail-box" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#F8FAFC;border:1px solid #EEF2F6;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="color:var(--text-muted);">点击折线图上的节点查看单场详情</span>
+          </div>
+        </div>
+
+        <!-- 分路英雄池统计 -->
+        <div class="card">
+          <div class="card-header" style="margin-bottom:10px;">
+            <div class="card-title">分路英雄池统计</div>
+          </div>
+          <div id="pool-lane-pills" class="pill-row" style="margin-bottom:10px;"></div>
+          <div id="pool-list" class="stack-10"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== 底部导航栏 ==================== -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" id="nav-dashboard" onclick="switchTab('dashboard')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+        </svg>
+        <span>看板</span>
+      </button>
+      <button class="nav-item" id="nav-practice" onclick="switchTab('practice')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <span>练习</span>
+      </button>
+      <div class="fab-wrap">
+        <button class="fab-btn" onclick="openMatchLogger()" aria-label="记一局">
+          <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+        </button>
+        <span class="fab-label">记一局</span>
+      </div>
+      <button class="nav-item" id="nav-records" onclick="switchTab('records')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+        </svg>
+        <span>战绩</span>
+      </button>
+      <button class="nav-item" id="nav-trends" onclick="switchTab('trends')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+        </svg>
+        <span>走势</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== 抽屉 1：快速记一局 / 编辑对局 ==================== -->
+  <div id="sheet-logger" class="sheet-backdrop hidden" onclick="if(event.target===this)closeSheet('sheet-logger')">
+    <div class="sheet-panel">
+      <div class="sheet-header">
+        <span id="logger-sheet-title" class="sheet-title">快速记一局</span>
+        <button class="sheet-close" onclick="closeSheet('sheet-logger')">✕</button>
+      </div>
+      <form class="sheet-body" onsubmit="submitMatch(event)">
+        <input type="hidden" id="log-edit-id" value="" />
+        <div class="field">
+          <div class="segmented">
+            <button type="button" id="log-type-rank" class="active" onclick="setLogMatchType('rank')">上分局（计入分数）</button>
+            <button type="button" id="log-type-practice" onclick="setLogMatchType('practice')">纯练习局（不计分）</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">所用英雄</label>
+          <div id="log-quick-heroes" class="chip-wrap" style="margin-bottom:8px;"></div>
+          <input type="text" id="log-hero-input" class="input-box" placeholder="输入英雄名，如 镜、孙策、公孙离" required />
+        </div>
+
+        <div class="field">
+          <label class="field-label">分路</label>
+          <div id="log-lane-chips" class="chip-wrap"></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">对局结果</label>
+          <div class="outcome-grid">
+            <button type="button" id="log-btn-win" class="outcome-btn win-active" onclick="setLogResult('win')">🏆 胜利</button>
+            <button type="button" id="log-btn-loss" class="outcome-btn" onclick="setLogResult('loss')">💔 失败</button>
+          </div>
+        </div>
+
+        <div id="log-delta-section" class="field">
+          <label class="field-label" id="log-delta-label">星数变动</label>
+          <div id="log-delta-presets" class="chip-wrap" style="margin-bottom:8px;"></div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button type="button" class="btn-secondary" style="width:44px;padding:9px 0;" onclick="stepLogDelta(-1)">−</button>
+            <input type="number" id="log-delta-input" class="input-box tabular" style="text-align:center;font-weight:800;" value="1" />
+            <button type="button" class="btn-secondary" style="width:44px;padding:9px 0;" onclick="stepLogDelta(1)">+</button>
+          </div>
+        </div>
+
+        <div id="log-combo-section" class="field">
+          <label class="field-label">绑定上分组合（选填）</label>
+          <div id="log-combo-chips" class="chip-wrap"></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">对局标签（可多选）</label>
+          <div id="log-tag-chips" class="chip-wrap"></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">一句话复盘（选填）</label>
+          <input type="text" id="log-note-input" class="input-box" placeholder="例如：4级抓下建立优势，后期稳住风暴龙" />
+        </div>
+
+        <button type="submit" id="logger-submit-btn" class="btn-block">保存本局记录</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屉 2：新建 / 编辑练习目标 ==================== -->
+  <div id="sheet-goal" class="sheet-backdrop hidden" onclick="if(event.target===this)closeSheet('sheet-goal')">
+    <div class="sheet-panel">
+      <div class="sheet-header">
+        <span id="goal-sheet-title" class="sheet-title">新建练英雄目标</span>
+        <button class="sheet-close" onclick="closeSheet('sheet-goal')">✕</button>
+      </div>
+      <form class="sheet-body" onsubmit="submitGoal(event)">
+        <input type="hidden" id="goal-edit-id" />
+        <input type="hidden" id="goal-kind" value="hero" />
+
+        <div id="goal-hero-fields">
+          <div class="field">
+            <label class="field-label">英雄名称</label>
+            <input type="text" id="goal-hero-name" class="input-box" placeholder="例如：镜、公孙离、少司缘" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="field">
+              <label class="field-label">分路</label>
+              <select id="goal-hero-lane" class="input-box">
+                <option value="对抗路">对抗路</option>
+                <option value="打野">打野</option>
+                <option value="中路">中路</option>
+                <option value="发育路">发育路</option>
+                <option value="游走">游走</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label">熟练阶段</label>
+              <select id="goal-hero-stage" class="input-box">
+                <option value="初学">初学</option>
+                <option value="熟练">熟练</option>
+                <option value="绝活">绝活</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="field">
+              <label class="field-label">目标场次</label>
+              <input type="number" id="goal-hero-games" class="input-box tabular" min="1" value="15" />
+            </div>
+            <div class="field">
+              <label class="field-label">目标胜率 (%)</label>
+              <input type="number" id="goal-hero-wr" class="input-box tabular" min="10" max="100" value="60" />
+            </div>
+          </div>
+        </div>
+
+        <div id="goal-combo-fields" class="hidden">
+          <div class="field">
+            <label class="field-label">组合名称</label>
+            <input type="text" id="goal-combo-name" class="input-box" placeholder="例如：孙策+安琪拉、孙白杨冲阵" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="field">
+              <label class="field-label">排位人数</label>
+              <select id="goal-combo-queue" class="input-box">
+                <option value="双排">双排</option>
+                <option value="三排">三排</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label">目标场次</label>
+              <input type="number" id="goal-combo-games" class="input-box tabular" min="1" value="10" />
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">练习要点 / 配合清单（每行一条）</label>
+          <textarea id="goal-checklist-text" class="input-box" rows="3" placeholder="4级前稳住线权&#10;团战后手进场收割"></textarea>
+        </div>
+
+        <div class="field" style="display:flex;align-items:center;gap:8px;">
+          <input type="checkbox" id="goal-pinned" checked style="width:18px;height:18px;accent-color:var(--blue);" />
+          <label for="goal-pinned" style="font-size:13px;font-weight:600;color:var(--text-sub);">在首页「重点练习与组合速览」中置顶</label>
+        </div>
+
+        <button type="submit" class="btn-block">保存目标</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屉 3：GitHub 云端同步 ==================== -->
+  <div id="sheet-sync" class="sheet-backdrop hidden" onclick="if(event.target===this)closeSheet('sheet-sync')">
+    <div class="sheet-panel">
+      <div class="sheet-header">
+        <span class="sheet-title">GitHub 云端同步</span>
+        <button class="sheet-close" onclick="closeSheet('sheet-sync')">✕</button>
+      </div>
+      <div class="sheet-body stack-12">
+        <div class="info-box">
+          <strong>本地模式 vs 云端同步：</strong><br/>
+          • 朋友微信直接打开默认使用<strong>「本地模式」</strong>，数据保存在各自手机浏览器本地，无需任何配置。<br/>
+          • 本人如需多端同步，粘贴你的 GitHub Fine-grained PAT (<code>github_pat_...</code>) 即可自动同步到私有仓库，Token 仅保存在当前设备本地。
+        </div>
+
+        <div id="sync-meta-bar" style="font-size:12px;color:var(--text-sub);display:flex;justify-content:space-between;background:#F8FAFC;padding:9px 12px;border-radius:11px;border:1px solid #EEF2F6;">
+          <span>当前状态：<strong id="sync-drawer-status">本地模式</strong></span>
+          <span id="sync-last-time" class="tabular">未同步</span>
+        </div>
+
+        <form onsubmit="saveAndSyncGitHub(event)">
+          <div class="field">
+            <label class="field-label">GitHub Token (Fine-grained PAT)</label>
+            <div style="display:flex;gap:6px;">
+              <input type="password" id="gh-token-input" class="input-box" placeholder="github_pat_..." autocomplete="off" />
+              <button type="button" class="btn-secondary" style="width:62px;padding:0;flex-shrink:0;" onclick="toggleTokenVisibility()">显示</button>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">私有仓库 (owner/repo)</label>
+            <input type="text" id="gh-repo-input" class="input-box" placeholder="clankeynad/daily-log-data" />
+          </div>
+          <div class="field">
+            <label class="field-label">数据文件路径</label>
+            <input type="text" id="gh-path-input" class="input-box" placeholder="rank-up.json" />
+          </div>
+          <button type="submit" class="btn-block">保存并同步</button>
+        </form>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="btn-secondary" onclick="manualPullFromGitHub()">从云端拉取</button>
+          <button type="button" class="btn-secondary" onclick="manualPushToGitHub()">强制推送到云端</button>
+        </div>
+        <button type="button" class="btn-danger-soft" onclick="disconnectGitHub()">退出云端切回本地</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屉 4：赛季设置与微信备份 ==================== -->
+  <div id="sheet-settings" class="sheet-backdrop hidden" onclick="if(event.target===this)closeSheet('sheet-settings')">
+    <div class="sheet-panel">
+      <div class="sheet-header">
+        <span class="sheet-title">赛季设置与数据备份</span>
+        <button class="sheet-close" onclick="closeSheet('sheet-settings')">✕</button>
+      </div>
+      <div class="sheet-body stack-12">
+        <form onsubmit="saveSettings(event)">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="field">
+              <label class="field-label">赛季名称</label>
+              <input type="text" id="set-season-name" class="input-box" required />
+            </div>
+            <div class="field">
+              <label class="field-label">默认模式</label>
+              <select id="set-active-mode" class="input-box">
+                <option value="star">排位星数</option>
+                <option value="peak">巅峰积分</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="field">
+              <label class="field-label">当前排位星数</label>
+              <input type="number" id="set-star-cur" class="input-box tabular" min="0" required />
+            </div>
+            <div class="field">
+              <label class="field-label">目标排位星数</label>
+              <input type="number" id="set-star-tar" class="input-box tabular" min="1" required />
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="field">
+              <label class="field-label">当前巅峰积分</label>
+              <input type="number" id="set-peak-cur" class="input-box tabular" min="0" required />
+            </div>
+            <div class="field">
+              <label class="field-label">目标巅峰积分</label>
+              <input type="number" id="set-peak-tar" class="input-box tabular" min="1200" required />
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="field">
+              <label class="field-label">每日目标把数</label>
+              <input type="number" id="set-daily-target" class="input-box tabular" min="1" max="30" required />
+            </div>
+            <div class="field">
+              <label class="field-label">连败熔断阈值</label>
+              <input type="number" id="set-loss-alert" class="input-box tabular" min="2" max="10" required />
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">目标达成日期</label>
+            <input type="date" id="set-target-date" class="input-box tabular" required />
+          </div>
+          <button type="submit" class="btn-block">保存赛季设置</button>
+        </form>
+
+        <!-- 微信专属大号文本框备份区 -->
+        <div style="border-top:1px solid var(--border);padding-top:14px;">
+          <div class="field-label">微信专属数据备份与恢复</div>
+          <p style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;">微信内不方便下载文件时，直接复制下方备份码发给「文件传输助手」即可防丢；换机时粘贴后点恢复。</p>
+          <textarea id="wx-backup-textarea" class="input-box" rows="3" placeholder="点击下方「一键复制备份码」生成，或在此粘贴已有备份码..." style="font-size:12px;margin-bottom:8px;"></textarea>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <button type="button" class="btn-secondary" style="background:var(--blue-soft);color:var(--blue);" onclick="copyBackupCode()">📋 一键复制备份码</button>
+            <button type="button" class="btn-secondary" onclick="applyRestoreCode()">📥 粘贴备份码恢复</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+            <button type="button" class="btn-secondary" onclick="exportJsonFile()">导出 .json 文件</button>
+            <button type="button" class="btn-secondary" onclick="document.getElementById('import-json-input').click()">导入 .json 文件</button>
+            <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="importJsonFile(event)" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" class="btn-danger-soft" onclick="confirmClearAll()">清空重置</button>
+            <button type="button" class="btn-secondary" onclick="confirmRestoreSample()">恢复示例数据</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 通用确认弹窗 ==================== -->
+  <div id="modal-confirm" class="modal-backdrop hidden" onclick="if(event.target===this)closeSheet('modal-confirm')">
+    <div class="modal-card">
+      <div id="confirm-title" style="font-size:16px;font-weight:800;margin-bottom:6px;">确认操作</div>
+      <p id="confirm-desc" style="font-size:13px;color:var(--text-sub);margin-bottom:16px;"></p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" class="btn-secondary" onclick="closeSheet('modal-confirm')">取消</button>
+        <button type="button" id="confirm-ok-btn" class="btn-block" style="padding:10px;font-size:13px;background:var(--red);box-shadow:none;">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    /* =========================================================================
+       常量与工具函数
+    ========================================================================= */
+    const STORAGE_KEY = 'hexie_rank_up_data_v1';
+    const GH_CFG_KEY = 'hexie_rank_up_gh_cfg_v1';
+    const LANES = ['对抗路', '打野', '中路', '发育路', '游走'];
+    const QUICK_TAGS = ['MVP', '金牌', '银牌', '带飞', '躺赢', '逆风翻盘', '尽力局', '配合拉满', '有点上头'];
+    const DEFAULT_HEROES = ['镜', '公孙离', '孙策', '安琪拉', '孙膑', '白起', '少司缘', '夏洛特'];
+
+    function getDateStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getTimeStr() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+    }
+
+    function copyTextToClipboard(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // 安全的 UTF-8 Base64 编解码（供 GitHub API 使用）
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    function base64ToUtf8(b64) {
+      const clean = b64.replace(/\s+/g, '');
+      const bin = atob(clean);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    /* =========================================================================
+       默认示例数据与状态管理
+    ========================================================================= */
+    function createSampleState() {
+      const today = getDateStr(0);
+      const yesterday = getDateStr(-1);
+      const now = Date.now();
+      return {
+        isSampleMode: true,
+        updatedAt: now,
+        activeMode: 'star',
+        settings: {
+          seasonName: 'S42 冲分季',
+          starCurrent: 28,
+          starTarget: 50,
+          peakCurrent: 1480,
+          peakTarget: 1800,
+          dailyTarget: 5,
+          lossAlertThreshold: 3,
+          targetDate: getDateStr(25)
+        },
+        practiceHeroes: [
+          {
+            id: 'ph_1',
+            name: '镜',
+            lane: '打野',
+            stage: '熟练',
+            targetGames: 15,
+            targetWR: 60,
+            pinned: true,
+            checklist: [
+              { text: '4级前稳住野区，反蹲发育路', done: true },
+              { text: '团战后手进场切C，不先手吃控', done: false }
+            ]
+          },
+          {
+            id: 'ph_2',
+            name: '公孙离',
+            lane: '发育路',
+            stage: '初学',
+            targetGames: 12,
+            targetWR: 58,
+            pinned: false,
+            checklist: [
+              { text: '1级抢线权卡草丛消耗', done: true },
+              { text: '留二技能挡关键控制', done: false }
+            ]
+          }
+        ],
+        combos: [
+          {
+            id: 'cb_1',
+            name: '孙策+安琪拉',
+            queueType: '双排',
+            targetGames: 10,
+            pinned: true,
+            checklist: [
+              { text: '孙策开船撞起瞬间安琪拉接213一套秒', done: true },
+              { text: '4级后一起蹲草抓中路或发育路', done: false }
+            ]
+          }
+        ],
+        matches: [
+          { id: 'm1', date: yesterday, timeStr: '21:10', timestamp: now - 86400000, matchType: 'rank', mode: 'star', hero: '公孙离', lane: '发育路', result: 'win', delta: 2, scoreAfter: 27, comboId: '', tags: ['MVP', '金牌'], note: '勇者积分加星，对线压制很顺' },
+          { id: 'm2', date: yesterday, timeStr: '21:42', timestamp: now - 84000000, matchType: 'rank', mode: 'star', hero: '公孙离', lane: '发育路', result: 'loss', delta: -1, scoreAfter: 26, comboId: '', tags: ['尽力局'], note: '后期站位太靠前被绕后' },
+          { id: 'm3', date: today, timeStr: '14:20', timestamp: now - 7200000, matchType: 'practice', mode: 'star', hero: '镜', lane: '打野', result: 'win', delta: 0, scoreAfter: 26, comboId: '', tags: ['MVP'], note: '匹配练手感，节奏很顺' },
+          { id: 'm4', date: today, timeStr: '15:05', timestamp: now - 3600000, matchType: 'rank', mode: 'star', hero: '镜', lane: '打野', result: 'win', delta: 1, scoreAfter: 27, comboId: '', tags: ['带飞', '逆风翻盘'], note: '抢下风暴龙王一波翻盘' },
+          { id: 'm5', date: today, timeStr: '15:40', timestamp: now - 1800000, matchType: 'rank', mode: 'star', hero: '孙策', lane: '对抗路', result: 'win', delta: 1, scoreAfter: 28, comboId: 'cb_1', tags: ['配合拉满', '金牌'], note: '开船接安琪拉一套秒C' }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createSampleState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.settings) return createSampleState();
+        return parsed;
+      } catch (e) {
+        return createSampleState();
+      }
+    }
+
+    function loadGhConfig() {
+      try {
+        const raw = localStorage.getItem(GH_CFG_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { token: '', repo: 'clankeynad/daily-log-data', path: 'rank-up.json', sha: '', lastSync: '' };
+    }
+
+    let state = loadState();
+    let ghConfig = loadGhConfig();
+    let syncStatus = ghConfig.token ? 'synced' : 'local'; // local | syncing | synced | error
+    let syncDebounceTimer = null;
+
+    let currentTab = 'dashboard';
+    let practiceSubtab = 'hero';
+    let historyFilter = 'all';
+    let poolLaneFilter = '全部';
+    let selectedTrendMatchId = null;
+
+    function saveGhConfig() {
+      try { localStorage.setItem(GH_CFG_KEY, JSON.stringify(ghConfig)); } catch (e) {}
+    }
+
+    function saveState(triggerCloud = true) {
+      state.updatedAt = Date.now();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('本地存储空间不足，请先备份数据');
+      }
+      if (triggerCloud && ghConfig.token) {
+        scheduleAutoPush();
+      }
+    }
+
+    /* =========================================================================
+       GitHub Contents API 云端同步引擎
+    ========================================================================= */
+    function updateSyncUI() {
+      const dot = document.getElementById('sync-status-dot');
+      const txt = document.getElementById('sync-status-text');
+      const drawerStatus = document.getElementById('sync-drawer-status');
+      const lastTime = document.getElementById('sync-last-time');
+
+      dot.className = 'sync-dot';
+      if (!ghConfig.token || syncStatus === 'local') {
+        txt.textContent = '本地模式';
+        if (drawerStatus) drawerStatus.textContent = '本地模式';
+      } else if (syncStatus === 'syncing') {
+        dot.classList.add('syncing');
+        txt.textContent = '同步中...';
+        if (drawerStatus) drawerStatus.textContent = '同步中...';
+      } else if (syncStatus === 'synced') {
+        dot.classList.add('synced');
+        txt.textContent = '已同步';
+        if (drawerStatus) drawerStatus.textContent = '已连接云端';
+      } else {
+        dot.classList.add('error');
+        txt.textContent = '同步异常';
+        if (drawerStatus) drawerStatus.textContent = '同步异常';
+      }
+      if (lastTime) lastTime.textContent = ghConfig.lastSync ? `上次 ${ghConfig.lastSync}` : '未同步';
+    }
+
+    function getGhApiUrl() {
+      const repo = (ghConfig.repo || '').trim().replace(/^\/+|\/+$/g, '');
+      const path = (ghConfig.path || 'rank-up.json').trim().replace(/^\/+/, '');
+      return `https://api.github.com/repos/${repo}/contents/${path}`;
+    }
+
+    async function ghFetchFile() {
+      const res = await fetch(getGhApiUrl(), {
+        headers: {
+          'Authorization': `Bearer ${ghConfig.token}`,
+          'Accept': 'application/vnd.github+json'
+        },
+        cache: 'no-store'
+      });
+      if (res.status === 404) return { notFound: true };
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const jsonStr = base64ToUtf8(data.content || '');
+      return { notFound: false, sha: data.sha, data: JSON.parse(jsonStr) };
+    }
+
+    async function ghPutFile(retryOnConflict = true) {
+      const body = {
+        message: `sync: update ${ghConfig.path} (${getDateStr(0)} ${getTimeStr()})`,
+        content: utf8ToBase64(JSON.stringify(state, null, 2))
+      };
+      if (ghConfig.sha) body.sha = ghConfig.sha;
+
+      const res = await fetch(getGhApiUrl(), {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${ghConfig.token}`,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (res.status === 409 && retryOnConflict) {
+        const latest = await ghFetchFile();
+        if (!latest.notFound) ghConfig.sha = latest.sha;
+        return ghPutFile(false);
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      ghConfig.sha = data.content && data.content.sha ? data.content.sha : ghConfig.sha;
+      ghConfig.lastSync = getTimeStr();
+      saveGhConfig();
+      return true;
+    }
+
+    function scheduleAutoPush() {
+      clearTimeout(syncDebounceTimer);
+      syncStatus = 'syncing';
+      updateSyncUI();
+      syncDebounceTimer = setTimeout(async () => {
+        try {
+          await ghPutFile(true);
+          syncStatus = 'synced';
+          updateSyncUI();
+        } catch (e) {
+          syncStatus = 'error';
+          updateSyncUI();
+        }
+      }, 1200);
+    }
+
+    function openSyncSheet() {
+      document.getElementById('gh-token-input').value = ghConfig.token || '';
+      document.getElementById('gh-token-input').type = 'password';
+      document.getElementById('gh-repo-input').value = ghConfig.repo || 'clankeynad/daily-log-data';
+      document.getElementById('gh-path-input').value = ghConfig.path || 'rank-up.json';
+      updateSyncUI();
+      openSheet('sheet-sync');
+    }
+
+    function toggleTokenVisibility() {
+      const inp = document.getElementById('gh-token-input');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    async function saveAndSyncGitHub(e) {
+      e.preventDefault();
+      const token = document.getElementById('gh-token-input').value.trim();
+      const repo = document.getElementById('gh-repo-input').value.trim() || 'clankeynad/daily-log-data';
+      const path = document.getElementById('gh-path-input').value.trim() || 'rank-up.json';
+      if (!token) { showToast('请先粘贴 GitHub Token'); return; }
+
+      ghConfig.token = token;
+      ghConfig.repo = repo;
+      ghConfig.path = path;
+      saveGhConfig();
+
+      syncStatus = 'syncing';
+      updateSyncUI();
+      try {
+        const remote = await ghFetchFile();
+        if (remote.notFound) {
+          ghConfig.sha = '';
+          await ghPutFile(false);
+          syncStatus = 'synced';
+          updateSyncUI();
+          closeSheet('sheet-sync');
+          showToast('已在云端创建 rank-up.json 并同步');
+        } else {
+          ghConfig.sha = remote.sha;
+          const remoteTime = remote.data && remote.data.updatedAt ? remote.data.updatedAt : 0;
+          const localTime = state.updatedAt || 0;
+          if (state.isSampleMode || remoteTime > localTime) {
+            state = remote.data;
+            saveState(false);
+            ghConfig.lastSync = getTimeStr();
+            saveGhConfig();
+            syncStatus = 'synced';
+            updateSyncUI();
+            renderAll();
+            closeSheet('sheet-sync');
+            showToast('已从云端拉取最新战绩');
+          } else {
+            await ghPutFile(true);
+            syncStatus = 'synced';
+            updateSyncUI();
+            closeSheet('sheet-sync');
+            showToast('本地数据已同步到云端');
+          }
+        }
+      } catch (err) {
+        syncStatus = 'error';
+        updateSyncUI();
+        showToast('同步失败，请检查 Token 权限与仓库名');
+      }
+    }
+
+    async function manualPullFromGitHub() {
+      if (!ghConfig.token) { showToast('请先填写 Token 并保存'); return; }
+      syncStatus = 'syncing';
+      updateSyncUI();
+      try {
+        const remote = await ghFetchFile();
+        if (remote.notFound) {
+          showToast('云端尚未创建该文件');
+          syncStatus = 'synced';
+          updateSyncUI();
+          return;
+        }
+        ghConfig.sha = remote.sha;
+        ghConfig.lastSync = getTimeStr();
+        saveGhConfig();
+        state = remote.data;
+        saveState(false);
+        syncStatus = 'synced';
+        updateSyncUI();
+        renderAll();
+        closeSheet('sheet-sync');
+        showToast('已从云端拉取覆盖本地');
+      } catch (e) {
+        syncStatus = 'error';
+        updateSyncUI();
+        showToast('拉取失败，请检查网络或 Token');
+      }
+    }
+
+    async function manualPushToGitHub() {
+      if (!ghConfig.token) { showToast('请先填写 Token 并保存'); return; }
+      syncStatus = 'syncing';
+      updateSyncUI();
+      try {
+        const remote = await ghFetchFile();
+        if (!remote.notFound) ghConfig.sha = remote.sha;
+        else ghConfig.sha = '';
+        await ghPutFile(true);
+        syncStatus = 'synced';
+        updateSyncUI();
+        closeSheet('sheet-sync');
+        showToast('已强制推送到云端');
+      } catch (e) {
+        syncStatus = 'error';
+        updateSyncUI();
+        showToast('推送失败，请检查网络或 Token');
+      }
+    }
+
+    function disconnectGitHub() {
+      ghConfig.token = '';
+      ghConfig.sha = '';
+      ghConfig.lastSync = '';
+      saveGhConfig();
+      syncStatus = 'local';
+      updateSyncUI();
+      closeSheet('sheet-sync');
+      showToast('已退出云端，切回本地模式');
+    }
+
+    /* =========================================================================
+       导航与弹窗控制
+    ========================================================================= */
+    function switchTab(tab) {
+      currentTab = tab;
+      ['dashboard', 'practice', 'records', 'trends'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
+      });
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openSheet(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeSheet(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function openConfirm(title, desc, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-desc').textContent = desc;
+      document.getElementById('confirm-ok-btn').onclick = () => {
+        closeSheet('modal-confirm');
+        onOk();
+      };
+      openSheet('modal-confirm');
+    }
+
+    function dismissSampleBanner() {
+      state.isSampleMode = false;
+      saveState();
+      renderAll();
+    }
+
+    function startBlankSeason() {
+      state.isSampleMode = false;
+      state.matches = [];
+      state.practiceHeroes = [];
+      state.combos = [];
+      state.settings.starCurrent = 0;
+      state.settings.peakCurrent = 1200;
+      saveState();
+      renderAll();
+      openSettingsSheet();
+      showToast('已开启你的专属空白赛季');
+    }
+
+    function switchMode(mode) {
+      state.activeMode = mode;
+      saveState();
+      renderAll();
+    }
+
+    /* =========================================================================
+       核心统计计算
+    ========================================================================= */
+    function getModeUnit(mode = state.activeMode) { return mode === 'star' ? '星' : '分'; }
+
+    function getCurrentLossStreak(mode = state.activeMode) {
+      const ranked = state.matches.filter(m => m.matchType === 'rank' && m.mode === mode);
+      let streak = 0;
+      for (let i = ranked.length - 1; i >= 0; i--) {
+        if (ranked[i].result === 'loss') streak++;
+        else break;
+      }
+      return streak;
+    }
+
+    function getHeroStats(heroName) {
+      const list = state.matches.filter(m => m.hero === heroName);
+      const wins = list.filter(m => m.result === 'win').length;
+      const games = list.length;
+      return { games, wins, losses: games - wins, wr: games ? Math.round((wins / games) * 100) : 0 };
+    }
+
+    function getComboStats(comboId) {
+      const list = state.matches.filter(m => m.comboId === comboId);
+      const wins = list.filter(m => m.result === 'win').length;
+      const games = list.length;
+      const losses = games - wins;
+      return { games, wins, losses, net: wins - losses, wr: games ? Math.round((wins / games) * 100) : 0 };
+    }
+
+    function renderAll() {
+      document.getElementById('sample-banner').classList.toggle('hidden', !state.isSampleMode);
+      document.getElementById('header-season-badge').textContent = state.settings.seasonName || 'S42 冲分季';
+      updateSyncUI();
+      renderDashboard();
+      renderPractice();
+      renderRecords();
+      renderTrends();
+    }
+
+    /* ==================== TAB 1: 看板 ==================== */
+    function renderDashboard() {
+      const mode = state.activeMode;
+      const unit = getModeUnit(mode);
+      document.getElementById('mode-btn-star').classList.toggle('active', mode === 'star');
+      document.getElementById('mode-btn-peak').classList.toggle('active', mode === 'peak');
+
+      // 连败熔断提醒
+      const lossStreak = getCurrentLossStreak(mode);
+      const alertEl = document.getElementById('loss-alert-banner');
+      if (lossStreak >= (state.settings.lossAlertThreshold || 3)) {
+        alertEl.classList.remove('hidden');
+        document.getElementById('loss-alert-title').textContent = `和谐上分提醒：已连败 ${lossStreak} 场`;
+      } else {
+        alertEl.classList.add('hidden');
+      }
+
+      // 赛季目标主卡
+      const cur = mode === 'star' ? state.settings.starCurrent : state.settings.peakCurrent;
+      const tar = mode === 'star' ? state.settings.starTarget : state.settings.peakTarget;
+      const base = mode === 'star' ? 0 : 1200;
+      const pct = tar > base ? Math.max(0, Math.min(100, Math.round(((cur - base) / (tar - base)) * 100))) : 100;
+      const remain = Math.max(0, tar - cur);
+
+      const todayMs = new Date(getDateStr(0)).getTime();
+      const targetMs = new Date(state.settings.targetDate || getDateStr(25)).getTime();
+      const daysLeft = Math.max(1, Math.ceil((targetMs - todayMs) / 86400000));
+      const dailyNeed = remain > 0 ? (remain / daysLeft).toFixed(1) : '0';
+
+      document.getElementById('dash-current-score').textContent = cur;
+      document.getElementById('dash-score-unit').textContent = unit;
+      document.getElementById('dash-target-score').textContent = tar;
+      document.getElementById('dash-target-unit').textContent = unit;
+      document.getElementById('dash-pct').textContent = `${pct}%`;
+      document.getElementById('dash-progress-fill').style.width = `${pct}%`;
+      document.getElementById('dash-remain').textContent = remain === 0 ? '已达成 🎉' : `${remain}${unit}`;
+      document.getElementById('dash-days-left').textContent = `剩${daysLeft}天`;
+      document.getElementById('dash-daily-need').textContent = remain === 0 ? '稳住即可' : `+${dailyNeed}${unit}`;
+
+      // 今日节奏卡
+      const today = getDateStr(0);
+      const todayMatches = state.matches.filter(m => m.date === today);
+      const todayWins = todayMatches.filter(m => m.result === 'win').length;
+      const todayLosses = todayMatches.length - todayWins;
+      const todayPrac = todayMatches.filter(m => m.matchType === 'practice').length;
+      const todayDelta = todayMatches
+        .filter(m => m.matchType === 'rank' && m.mode === mode)
+        .reduce((s, m) => s + (Number(m.delta) || 0), 0);
+      const dailyTarget = Math.max(1, Number(state.settings.dailyTarget) || 5);
+
+      document.getElementById('dash-today-count').textContent = `${todayMatches.length} / ${dailyTarget} 局`;
+      const segsCount = Math.min(12, Math.max(dailyTarget, todayMatches.length));
+      let segHtml = '';
+      for (let i = 0; i < segsCount; i++) {
+        let cls = 'rhythm-seg';
+        if (i < todayMatches.length) cls += i >= dailyTarget ? ' over' : ' done';
+        segHtml += `<div class="${cls}"></div>`;
+      }
+      document.getElementById('dash-rhythm-segments').innerHTML = segHtml;
+      document.getElementById('dash-today-wl').textContent = `${todayWins}胜 ${todayLosses}负`;
+      document.getElementById('dash-today-prac').textContent = `${todayPrac} 局`;
+      const deltaEl = document.getElementById('dash-today-delta');
+      deltaEl.textContent = `${todayDelta > 0 ? '+' : ''}${todayDelta}${unit}`;
+      deltaEl.style.color = todayDelta > 0 ? '#059669' : (todayDelta < 0 ? 'var(--red)' : 'var(--text)');
+
+      // 重点练习与组合速览
+      const snapItems = [];
+      state.practiceHeroes.forEach(h => snapItems.push({ kind: 'hero', pinned: h.pinned, data: h }));
+      state.combos.forEach(c => snapItems.push({ kind: 'combo', pinned: c.pinned, data: c }));
+      snapItems.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+      const top2 = snapItems.slice(0, 2);
+
+      const snapEl = document.getElementById('dash-practice-snapshot');
+      if (top2.length === 0) {
+        snapEl.innerHTML = `<div style="text-align:center;padding:16px 0;color:var(--text-muted);font-size:12.5px;">暂无练习目标，去「练习」页添加一个吧</div>`;
+      } else {
+        snapEl.innerHTML = top2.map(item => {
+          if (item.kind === 'hero') {
+            const h = item.data;
+            const st = getHeroStats(h.name);
+            const p = Math.min(100, Math.round((st.games / Math.max(1, h.targetGames)) * 100));
+            return `
+              <div style="padding:11px 12px;border-radius:14px;background:#F8FAFC;border:1px solid #EEF2F6;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                  <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                    <span style="font-weight:800;font-size:14px;">${escapeHTML(h.name)}</span>
+                    <span class="badge badge-blue">${escapeHTML(h.lane)}</span>
+                    <span class="badge badge-green">${escapeHTML(h.stage)}</span>
+                  </div>
+                  <button class="btn-primary-sm" style="padding:5px 10px;font-size:11px;" onclick="openMatchLogger({hero:'${escapeHTML(h.name)}',lane:'${escapeHTML(h.lane)}'})">用TA记一局</button>
+                </div>
+                <div class="progress-track" style="height:6px;"><div class="progress-fill green" style="width:${p}%;"></div></div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:5px;" class="tabular">
+                  <span>场次 ${st.games}/${h.targetGames} 局</span>
+                  <span>胜率 ${st.games ? st.wr + '%' : '-'}（目标 ${h.targetWR}%）</span>
+                </div>
+              </div>
+            `;
+          } else {
+            const c = item.data;
+            const st = getComboStats(c.id);
+            const p = Math.min(100, Math.round((st.games / Math.max(1, c.targetGames)) * 100));
+            return `
+              <div style="padding:11px 12px;border-radius:14px;background:#F8FAFC;border:1px solid #EEF2F6;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                  <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                    <span style="font-weight:800;font-size:14px;">${escapeHTML(c.name)}</span>
+                    <span class="badge badge-indigo">${escapeHTML(c.queueType)}</span>
+                  </div>
+                  <button class="btn-primary-sm indigo" style="padding:5px 10px;font-size:11px;" onclick="openMatchLogger({comboId:'${c.id}'})">用此组合记一局</button>
+                </div>
+                <div class="progress-track" style="height:6px;"><div class="progress-fill indigo" style="width:${p}%;"></div></div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:5px;" class="tabular">
+                  <span>场次 ${st.games}/${c.targetGames} 局</span>
+                  <span>胜率 ${st.games ? st.wr + '%' : '-'} · 净胜 ${st.net > 0 ? '+' : ''}${st.net}</span>
+                </div>
+              </div>
+            `;
+          }
+        }).join('');
+      }
+    }
+
+    function copyTodayReport() {
+      const today = getDateStr(0);
+      const mode = state.activeMode;
+      const unit = getModeUnit(mode);
+      const cur = mode === 'star' ? state.settings.starCurrent : state.settings.peakCurrent;
+      const tar = mode === 'star' ? state.settings.starTarget : state.settings.peakTarget;
+      const todayMatches = state.matches.filter(m => m.date === today);
+      const wins = todayMatches.filter(m => m.result === 'win').length;
+      const losses = todayMatches.length - wins;
+      const prac = todayMatches.filter(m => m.matchType === 'practice').length;
+      const delta = todayMatches
+        .filter(m => m.matchType === 'rank' && m.mode === mode)
+        .reduce((s, m) => s + (Number(m.delta) || 0), 0);
+      const heroes = [...new Set(todayMatches.map(m => m.hero))].join('、') || '暂无';
+
+      const text = [
+        `🎮 【和谐上分日记】${today} 战报`,
+        `🏆 ${state.settings.seasonName} · 当前 ${cur}${unit} / 目标 ${tar}${unit}`,
+        `📊 今日共打 ${todayMatches.length} 局（${wins}胜${losses}负，含练习 ${prac} 局），净变动 ${delta > 0 ? '+' : ''}${delta}${unit}`,
+        `✨ 今日出场：${heroes}`,
+        `🍵 保持好心态，和谐上分！`
+      ].join('\n');
+
+      if (copyTextToClipboard(text)) showToast('今日战报已复制，去微信粘贴分享吧！');
+      else showToast('复制失败，请手动截图分享');
+    }
+
+    /* ==================== TAB 2: 练习 ==================== */
+    function setPracticeSubtab(sub) {
+      practiceSubtab = sub;
+      document.getElementById('prac-sub-hero').classList.toggle('active', sub === 'hero');
+      document.getElementById('prac-sub-combo').classList.toggle('active', sub === 'combo');
+      renderPractice();
+    }
+
+    function renderPractice() {
+      const listEl = document.getElementById('practice-list');
+      if (practiceSubtab === 'hero') {
+        if (state.practiceHeroes.length === 0) {
+          listEl.innerHTML = `<div class="card empty-state"><div style="font-size:28px;">🎯</div><p>还没有练英雄目标，点右上角「+ 新建」定一个小目标吧</p></div>`;
+          return;
+        }
+        listEl.innerHTML = state.practiceHeroes.map(h => {
+          const st = getHeroStats(h.name);
+          const pct = Math.min(100, Math.round((st.games / Math.max(1, h.targetGames)) * 100));
+          const checks = (h.checklist || []).map((c, idx) => `
+            <div class="check-item ${c.done ? 'done' : ''}" onclick="toggleGoalCheck('hero','${h.id}',${idx})">
+              <div class="check-box">${c.done ? '✓' : ''}</div>
+              <span>${escapeHTML(c.text)}</span>
+            </div>
+          `).join('');
+          return `
+            <div class="goal-card">
+              <div class="goal-top">
+                <div>
+                  <div class="goal-title">${escapeHTML(h.name)} ${h.pinned ? '<span style="font-size:12px;">📌</span>' : ''}</div>
+                  <div class="goal-meta">
+                    <span class="badge badge-blue">${escapeHTML(h.lane)}</span>
+                    <span class="badge badge-green">${escapeHTML(h.stage)}</span>
+                  </div>
+                </div>
+                <div style="text-align:right;" class="tabular">
+                  <div style="font-size:16px;font-weight:800;color:var(--blue);">${st.games}/${h.targetGames} 局</div>
+                  <div style="font-size:11px;color:var(--text-muted);">胜率 ${st.games ? st.wr + '%' : '-'} / 目标 ${h.targetWR}%</div>
+                </div>
+              </div>
+              <div class="progress-track" style="margin-top:10px;height:7px;">
+                <div class="progress-fill green" style="width:${pct}%;"></div>
+              </div>
+              <div class="checklist">
+                ${checks}
+                <div class="inline-add-row">
+                  <input type="text" id="add-ck-hero-${h.id}" class="inline-add-input" placeholder="+ 添加一条练习要点..." />
+                  <button type="button" class="inline-add-btn" onclick="addChecklistItem('hero','${h.id}')">添加</button>
+                </div>
+              </div>
+              <div class="goal-actions">
+                <div style="display:flex;gap:4px;">
+                  <button class="btn-ghost-xs" onclick="openGoalModal('hero','${h.id}')">编辑</button>
+                  <button class="btn-ghost-xs" style="color:var(--red);" onclick="deleteGoal('hero','${h.id}')">删除</button>
+                </div>
+                <button class="btn-primary-sm" onclick="openMatchLogger({hero:'${escapeHTML(h.name)}',lane:'${escapeHTML(h.lane)}'})">用TA记一局</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        if (state.combos.length === 0) {
+          listEl.innerHTML = `<div class="card empty-state"><div style="font-size:28px;">🤝</div><p>还没有上分组合目标，快和固排搭子建一个吧</p></div>`;
+          return;
+        }
+        listEl.innerHTML = state.combos.map(c => {
+          const st = getComboStats(c.id);
+          const pct = Math.min(100, Math.round((st.games / Math.max(1, c.targetGames)) * 100));
+          const checks = (c.checklist || []).map((ck, idx) => `
+            <div class="check-item ${ck.done ? 'done' : ''}" onclick="toggleGoalCheck('combo','${c.id}',${idx})">
+              <div class="check-box">${ck.done ? '✓' : ''}</div>
+              <span>${escapeHTML(ck.text)}</span>
+            </div>
+          `).join('');
+          return `
+            <div class="goal-card">
+              <div class="goal-top">
+                <div>
+                  <div class="goal-title">${escapeHTML(c.name)} ${c.pinned ? '<span style="font-size:12px;">📌</span>' : ''}</div>
+                  <div class="goal-meta">
+                    <span class="badge badge-indigo">${escapeHTML(c.queueType)}</span>
+                  </div>
+                </div>
+                <div style="text-align:right;" class="tabular">
+                  <div style="font-size:16px;font-weight:800;color:var(--indigo);">${st.games}/${c.targetGames} 局</div>
+                  <div style="font-size:11px;color:var(--text-muted);">胜率 ${st.games ? st.wr + '%' : '-'} · 净胜 ${st.net > 0 ? '+' : ''}${st.net}</div>
+                </div>
+              </div>
+              <div class="progress-track" style="margin-top:10px;height:7px;">
+                <div class="progress-fill indigo" style="width:${pct}%;"></div>
+              </div>
+              <div class="checklist">
+                ${checks}
+                <div class="inline-add-row">
+                  <input type="text" id="add-ck-combo-${c.id}" class="inline-add-input" placeholder="+ 添加一条配合打法..." />
+                  <button type="button" class="inline-add-btn" onclick="addChecklistItem('combo','${c.id}')">添加</button>
+                </div>
+              </div>
+              <div class="goal-actions">
+                <div style="display:flex;gap:4px;">
+                  <button class="btn-ghost-xs" onclick="openGoalModal('combo','${c.id}')">编辑</button>
+                  <button class="btn-ghost-xs" style="color:var(--red);" onclick="deleteGoal('combo','${c.id}')">删除</button>
+                </div>
+                <button class="btn-primary-sm indigo" onclick="openMatchLogger({comboId:'${c.id}'})">用此组合记一局</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function toggleGoalCheck(kind, id, idx) {
+      const arr = kind === 'hero' ? state.practiceHeroes : state.combos;
+      const item = arr.find(x => x.id === id);
+      if (!item || !item.checklist[idx]) return;
+      item.checklist[idx].done = !item.checklist[idx].done;
+      saveState();
+      renderPractice();
+    }
+
+    function addChecklistItem(kind, id) {
+      const inp = document.getElementById(`add-ck-${kind}-${id}`);
+      const text = (inp && inp.value || '').trim();
+      if (!text) return;
+      const arr = kind === 'hero' ? state.practiceHeroes : state.combos;
+      const item = arr.find(x => x.id === id);
+      if (!item) return;
+      item.checklist = item.checklist || [];
+      item.checklist.push({ text, done: false });
+      saveState();
+      renderPractice();
+      showToast('已添加新要点');
+    }
+
+    function openGoalModal(kind = practiceSubtab, editId = '') {
+      document.getElementById('goal-kind').value = kind;
+      document.getElementById('goal-edit-id').value = editId;
+      document.getElementById('goal-hero-fields').classList.toggle('hidden', kind !== 'hero');
+      document.getElementById('goal-combo-fields').classList.toggle('hidden', kind !== 'combo');
+      document.getElementById('goal-sheet-title').textContent = (editId ? '编辑' : '新建') + (kind === 'hero' ? '练英雄目标' : '上分组合目标');
+
+      if (kind === 'hero') {
+        const h = editId ? state.practiceHeroes.find(x => x.id === editId) : null;
+        document.getElementById('goal-hero-name').value = h ? h.name : '';
+        document.getElementById('goal-hero-lane').value = h ? h.lane : '打野';
+        document.getElementById('goal-hero-stage').value = h ? h.stage : '初学';
+        document.getElementById('goal-hero-games').value = h ? h.targetGames : 15;
+        document.getElementById('goal-hero-wr').value = h ? h.targetWR : 60;
+        document.getElementById('goal-checklist-text').value = h ? (h.checklist || []).map(c => c.text).join('\n') : '';
+        document.getElementById('goal-pinned').checked = h ? !!h.pinned : true;
+      } else {
+        const c = editId ? state.combos.find(x => x.id === editId) : null;
+        document.getElementById('goal-combo-name').value = c ? c.name : '';
+        document.getElementById('goal-combo-queue').value = c ? c.queueType : '双排';
+        document.getElementById('goal-combo-games').value = c ? c.targetGames : 10;
+        document.getElementById('goal-checklist-text').value = c ? (c.checklist || []).map(ck => ck.text).join('\n') : '';
+        document.getElementById('goal-pinned').checked = c ? !!c.pinned : true;
+      }
+      openSheet('sheet-goal');
+    }
+
+    function submitGoal(e) {
+      e.preventDefault();
+      const kind = document.getElementById('goal-kind').value;
+      const editId = document.getElementById('goal-edit-id').value;
+      const lines = document.getElementById('goal-checklist-text').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const pinned = document.getElementById('goal-pinned').checked;
+
+      if (kind === 'hero') {
+        const name = document.getElementById('goal-hero-name').value.trim();
+        if (!name) { showToast('请输入英雄名称'); return; }
+        const lane = document.getElementById('goal-hero-lane').value;
+        const stage = document.getElementById('goal-hero-stage').value;
+        const targetGames = Math.max(1, parseInt(document.getElementById('goal-hero-games').value, 10) || 15);
+        const targetWR = Math.min(100, Math.max(10, parseInt(document.getElementById('goal-hero-wr').value, 10) || 60));
+
+        if (editId) {
+          const h = state.practiceHeroes.find(x => x.id === editId);
+          if (h) {
+            const oldMap = new Map((h.checklist || []).map(c => [c.text, c.done]));
+            Object.assign(h, { name, lane, stage, targetGames, targetWR, pinned, checklist: lines.map(t => ({ text: t, done: !!oldMap.get(t) })) });
+          }
+        } else {
+          state.practiceHeroes.unshift({
+            id: 'ph_' + Date.now(), name, lane, stage, targetGames, targetWR, pinned,
+            checklist: lines.map(t => ({ text: t, done: false }))
+          });
+        }
+      } else {
+        const name = document.getElementById('goal-combo-name').value.trim();
+        if (!name) { showToast('请输入组合名称'); return; }
+        const queueType = document.getElementById('goal-combo-queue').value;
+        const targetGames = Math.max(1, parseInt(document.getElementById('goal-combo-games').value, 10) || 10);
+
+        if (editId) {
+          const c = state.combos.find(x => x.id === editId);
+          if (c) {
+            const oldMap = new Map((c.checklist || []).map(ck => [ck.text, ck.done]));
+            Object.assign(c, { name, queueType, targetGames, pinned, checklist: lines.map(t => ({ text: t, done: !!oldMap.get(t) })) });
+          }
+        } else {
+          state.combos.unshift({
+            id: 'cb_' + Date.now(), name, queueType, targetGames, pinned,
+            checklist: lines.map(t => ({ text: t, done: false }))
+          });
+        }
+      }
+      saveState();
+      closeSheet('sheet-goal');
+      renderAll();
+      showToast('目标已保存');
+    }
+
+    function deleteGoal(kind, id) {
+      openConfirm('删除目标', '确定要删除这个目标吗？已记录的对局不会被删除。', () => {
+        if (kind === 'hero') state.practiceHeroes = state.practiceHeroes.filter(x => x.id !== id);
+        else state.combos = state.combos.filter(x => x.id !== id);
+        saveState();
+        renderAll();
+        showToast('目标已删除');
+      });
+    }
+
+    /* ==================== 快速记一局 / 编辑对局 ==================== */
+    let logDraft = { matchType: 'rank', lane: '打野', result: 'win', comboId: '', tags: [] };
+
+    function openMatchLogger(prefill = {}) {
+      const editMatch = prefill.editId ? state.matches.find(m => m.id === prefill.editId) : null;
+      document.getElementById('log-edit-id').value = editMatch ? editMatch.id : '';
+      document.getElementById('logger-sheet-title').textContent = editMatch ? '编辑对局记录' : '快速记一局';
+      document.getElementById('logger-submit-btn').textContent = editMatch ? '保存修改' : '保存本局记录';
+
+      if (editMatch) {
+        logDraft = {
+          matchType: editMatch.matchType,
+          lane: editMatch.lane,
+          result: editMatch.result,
+          comboId: editMatch.comboId || '',
+          tags: [...(editMatch.tags || [])]
+        };
+        document.getElementById('log-hero-input').value = editMatch.hero;
+        document.getElementById('log-delta-input').value = editMatch.delta;
+        document.getElementById('log-note-input').value = editMatch.note || '';
+      } else {
+        logDraft = {
+          matchType: prefill.matchType || 'rank',
+          lane: prefill.lane || '打野',
+          result: 'win',
+          comboId: prefill.comboId || '',
+          tags: []
+        };
+        document.getElementById('log-hero-input').value = prefill.hero || '';
+        document.getElementById('log-note-input').value = '';
+        document.getElementById('log-delta-input').value = state.activeMode === 'star' ? 1 : 15;
+      }
+      renderLoggerUI();
+      openSheet('sheet-logger');
+    }
+
+    function setLogMatchType(type) { logDraft.matchType = type; renderLoggerUI(); }
+
+    function setLogResult(res) {
+      logDraft.result = res;
+      const isStar = state.activeMode === 'star';
+      document.getElementById('log-delta-input').value = res === 'win' ? (isStar ? 1 : 15) : (isStar ? -1 : -15);
+      renderLoggerUI();
+    }
+
+    function stepLogDelta(step) {
+      const inp = document.getElementById('log-delta-input');
+      inp.value = (parseInt(inp.value, 10) || 0) + step;
+    }
+
+    function renderLoggerUI() {
+      const isRank = logDraft.matchType === 'rank';
+      const isStar = state.activeMode === 'star';
+      document.getElementById('log-type-rank').classList.toggle('active', isRank);
+      document.getElementById('log-type-practice').classList.toggle('active', !isRank);
+      document.getElementById('log-delta-section').classList.toggle('hidden', !isRank);
+
+      const quickSet = new Set();
+      state.practiceHeroes.forEach(h => quickSet.add(h.name));
+      state.matches.slice(-8).reverse().forEach(m => quickSet.add(m.hero));
+      DEFAULT_HEROES.forEach(h => quickSet.add(h));
+      const curHero = document.getElementById('log-hero-input').value.trim();
+
+      document.getElementById('log-quick-heroes').innerHTML = [...quickSet].slice(0, 8).map(h => `
+        <button type="button" class="chip ${curHero === h ? 'active' : ''}" onclick="pickQuickHero('${escapeHTML(h)}')">${escapeHTML(h)}</button>
+      `).join('');
+
+      document.getElementById('log-lane-chips').innerHTML = LANES.map(l => `
+        <button type="button" class="chip ${logDraft.lane === l ? 'active' : ''}" onclick="logDraft.lane='${l}';renderLoggerUI();">${l}</button>
+      `).join('');
+
+      document.getElementById('log-btn-win').className = `outcome-btn ${logDraft.result === 'win' ? 'win-active' : ''}`;
+      document.getElementById('log-btn-loss').className = `outcome-btn ${logDraft.result === 'loss' ? 'loss-active' : ''}`;
+
+      document.getElementById('log-delta-label').textContent = isStar ? '星数变动（排位）' : '积分变动（巅峰）';
+      const presets = isStar
+        ? [{ l: '+1★', v: 1 }, { l: '+2★', v: 2 }, { l: '保星 0', v: 0 }, { l: '-1★', v: -1 }]
+        : [{ l: '+20', v: 20 }, { l: '+15', v: 15 }, { l: '-15', v: -15 }];
+      document.getElementById('log-delta-presets').innerHTML = presets.map(p => `
+        <button type="button" class="chip" onclick="document.getElementById('log-delta-input').value=${p.v}">${p.l}</button>
+      `).join('');
+
+      const comboSec = document.getElementById('log-combo-section');
+      if (state.combos.length === 0) {
+        comboSec.classList.add('hidden');
+      } else {
+        comboSec.classList.remove('hidden');
+        document.getElementById('log-combo-chips').innerHTML =
+          `<button type="button" class="chip ${!logDraft.comboId ? 'active-indigo' : ''}" onclick="logDraft.comboId='';renderLoggerUI();">单排 / 无组合</button>` +
+          state.combos.map(c => `
+            <button type="button" class="chip ${logDraft.comboId === c.id ? 'active-indigo' : ''}" onclick="logDraft.comboId='${c.id}';renderLoggerUI();">${escapeHTML(c.name)}</button>
+          `).join('');
+      }
+
+      document.getElementById('log-tag-chips').innerHTML = QUICK_TAGS.map(t => {
+        const active = logDraft.tags.includes(t);
+        return `<button type="button" class="chip ${active ? 'active-amber' : ''}" onclick="toggleLogTag('${t}')">${t}</button>`;
+      }).join('');
+    }
+
+    function pickQuickHero(hero) {
+      document.getElementById('log-hero-input').value = hero;
+      const found = state.practiceHeroes.find(h => h.name === hero);
+      if (found) logDraft.lane = found.lane;
+      renderLoggerUI();
+    }
+
+    function toggleLogTag(tag) {
+      if (logDraft.tags.includes(tag)) logDraft.tags = logDraft.tags.filter(t => t !== tag);
+      else logDraft.tags.push(tag);
+      renderLoggerUI();
+    }
+
+    function submitMatch(e) {
+      e.preventDefault();
+      const hero = document.getElementById('log-hero-input').value.trim();
+      if (!hero) { showToast('请输入所用英雄'); return; }
+      const editId = document.getElementById('log-edit-id').value;
+      const isRank = logDraft.matchType === 'rank';
+      const newDelta = isRank ? (parseInt(document.getElementById('log-delta-input').value, 10) || 0) : 0;
+      const note = document.getElementById('log-note-input').value.trim();
+
+      if (editId) {
+        const m = state.matches.find(x => x.id === editId);
+        if (m) {
+          const oldDelta = m.matchType === 'rank' ? (Number(m.delta) || 0) : 0;
+          const diff = newDelta - oldDelta;
+          if (diff !== 0) {
+            if (m.mode === 'star') state.settings.starCurrent = Math.max(0, state.settings.starCurrent + diff);
+            else state.settings.peakCurrent = Math.max(0, state.settings.peakCurrent + diff);
+          }
+          Object.assign(m, {
+            matchType: logDraft.matchType,
+            hero,
+            lane: logDraft.lane,
+            result: logDraft.result,
+            delta: newDelta,
+            scoreAfter: Math.max(0, (Number(m.scoreAfter) || 0) + diff),
+            comboId: logDraft.comboId,
+            tags: [...logDraft.tags],
+            note
+          });
+        }
+        saveState();
+        closeSheet('sheet-logger');
+        renderAll();
+        showToast('对局已更新');
+        return;
+      }
+
+      const mode = state.activeMode;
+      let scoreAfter = mode === 'star' ? state.settings.starCurrent : state.settings.peakCurrent;
+      if (isRank) {
+        if (mode === 'star') {
+          state.settings.starCurrent = Math.max(0, state.settings.starCurrent + newDelta);
+          scoreAfter = state.settings.starCurrent;
+        } else {
+          state.settings.peakCurrent = Math.max(0, state.settings.peakCurrent + newDelta);
+          scoreAfter = state.settings.peakCurrent;
+        }
+      }
+
+      state.matches.push({
+        id: 'm_' + Date.now(),
+        date: getDateStr(0),
+        timeStr: getTimeStr(),
+        timestamp: Date.now(),
+        matchType: logDraft.matchType,
+        mode,
+        hero,
+        lane: logDraft.lane,
+        result: logDraft.result,
+        delta: newDelta,
+        scoreAfter,
+        comboId: logDraft.comboId,
+        tags: [...logDraft.tags],
+        note
+      });
+
+      saveState();
+      closeSheet('sheet-logger');
+      renderAll();
+      showToast(isRank ? '战绩已保存，分数已更新！' : '练习局已记录（不计分）');
+    }
+
+    /* ==================== TAB 3: 战绩 ==================== */
+    function renderRecords() {
+      const filters = [
+        { k: 'all', l: '全部' }, { k: 'rank', l: '上分局' },
+        { k: 'practice', l: '练习局' }, { k: 'win', l: '胜' }, { k: 'loss', l: '负' }
+      ];
+      document.getElementById('history-filter-pills').innerHTML = filters.map(f => `
+        <button class="filter-pill ${historyFilter === f.k ? 'active' : ''}" onclick="historyFilter='${f.k}';renderRecords();">${f.l}</button>
+      `).join('');
+
+      let list = [...state.matches].reverse();
+      if (historyFilter === 'rank') list = list.filter(m => m.matchType === 'rank');
+      else if (historyFilter === 'practice') list = list.filter(m => m.matchType === 'practice');
+      else if (historyFilter === 'win') list = list.filter(m => m.result === 'win');
+      else if (historyFilter === 'loss') list = list.filter(m => m.result === 'loss');
+
+      const histEl = document.getElementById('history-list');
+      if (list.length === 0) {
+        histEl.innerHTML = `<div class="card empty-state"><div style="font-size:28px;">📝</div><p>暂无符合条件的对局记录</p></div>`;
+        return;
+      }
+
+      histEl.innerHTML = list.map(m => {
+        const isWin = m.result === 'win';
+        const isPrac = m.matchType === 'practice';
+        const u = getModeUnit(m.mode);
+        const combo = m.comboId ? state.combos.find(c => c.id === m.comboId) : null;
+        const deltaText = isPrac ? '练习' : `${m.delta > 0 ? '+' : ''}${m.delta}${u}`;
+        const deltaCls = isPrac ? 'zero' : (m.delta > 0 ? 'pos' : (m.delta < 0 ? 'neg' : 'zero'));
+        return `
+          <div class="match-card">
+            <div class="match-top">
+              <div class="match-hero-row">
+                <div class="result-dot ${isWin ? 'win' : 'loss'}">${isWin ? '胜' : '负'}</div>
+                <div style="min-width:0;">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span style="font-weight:800;font-size:15px;">${escapeHTML(m.hero)}</span>
+                    <span class="badge badge-gray">${escapeHTML(m.lane)}</span>
+                    <span class="badge ${isPrac ? 'badge-indigo' : 'badge-blue'}">${isPrac ? '练习' : (m.mode === 'star' ? '排位' : '巅峰')}</span>
+                  </div>
+                  <div style="font-size:11px;color:var(--text-muted);margin-top:2px;" class="tabular">${m.date} ${m.timeStr || ''}</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                <span class="match-delta ${deltaCls} tabular" style="margin-right:4px;">${deltaText}</span>
+                <button class="btn-ghost-xs" style="padding:4px 6px;" onclick="openMatchLogger({editId:'${m.id}'})">编辑</button>
+                <button class="btn-ghost-xs" style="padding:4px 6px;color:var(--red);" onclick="deleteMatch('${m.id}')">删</button>
+              </div>
+            </div>
+            ${(combo || (m.tags && m.tags.length)) ? `
+              <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;">
+                ${combo ? `<span class="badge badge-indigo">🤝 ${escapeHTML(combo.name)}</span>` : ''}
+                ${(m.tags || []).map(t => `<span class="badge badge-amber">${escapeHTML(t)}</span>`).join('')}
+              </div>
+            ` : ''}
+            ${m.note ? `<div class="match-note">${escapeHTML(m.note)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function deleteMatch(id) {
+      const m = state.matches.find(x => x.id === id);
+      if (!m) return;
+      const isRank = m.matchType === 'rank' && Number(m.delta) !== 0;
+      const desc = isRank
+        ? `确定删除这条战绩吗？删除后将自动回滚本局变动的 ${m.delta > 0 ? '+' : ''}${m.delta}${getModeUnit(m.mode)}。`
+        : '确定删除这条战绩记录吗？';
+      openConfirm('删除对局记录', desc, () => {
+        if (isRank) {
+          if (m.mode === 'star') state.settings.starCurrent = Math.max(0, state.settings.starCurrent - (Number(m.delta) || 0));
+          else state.settings.peakCurrent = Math.max(0, state.settings.peakCurrent - (Number(m.delta) || 0));
+        }
+        state.matches = state.matches.filter(x => x.id !== id);
+        saveState();
+        renderAll();
+        showToast(isRank ? '对局已删除并回滚分数' : '对局已删除');
+      });
+    }
+
+    /* ==================== TAB 4: 走势 + 英雄池 ==================== */
+    function renderTrends() {
+      const mode = state.activeMode;
+      const unit = getModeUnit(mode);
+      const ranked = state.matches.filter(m => m.matchType === 'rank' && m.mode === mode);
+      const pracTotal = state.matches.filter(m => m.matchType === 'practice').length;
+      const wins = ranked.filter(m => m.result === 'win').length;
+      const losses = ranked.length - wins;
+      const wr = ranked.length ? Math.round((wins / ranked.length) * 100) : 0;
+      const netDelta = ranked.reduce((s, m) => s + (Number(m.delta) || 0), 0);
+
+      let curStreak = 0, maxStreak = 0;
+      ranked.forEach(m => {
+        if (m.result === 'win') {
+          curStreak++;
+          if (curStreak > maxStreak) maxStreak = curStreak;
+        } else curStreak = 0;
+      });
+
+      document.getElementById('kpi-total-games').textContent = ranked.length;
+      document.getElementById('kpi-total-wl').textContent = `${wins}胜 ${losses}负`;
+      document.getElementById('kpi-winrate').textContent = `${wr}%`;
+      document.getElementById('kpi-net-delta').textContent = `净变动 ${netDelta > 0 ? '+' : ''}${netDelta}${unit}`;
+      document.getElementById('kpi-streak').textContent = `${curStreak} / ${maxStreak}`;
+      document.getElementById('kpi-practice-games').textContent = pracTotal;
+      document.getElementById('kpi-practice-sub').textContent = `${state.practiceHeroes.length + state.combos.length} 个进行中目标`;
+
+      const targetScore = mode === 'star' ? state.settings.starTarget : state.settings.peakTarget;
+      document.getElementById('trend-chart-title').textContent = mode === 'star' ? '排位星数走势' : '巅峰积分走势';
+      document.getElementById('trend-target-tag').textContent = `目标 ${targetScore}${unit}`;
+
+      const wrap = document.getElementById('trend-chart-wrap');
+      if (ranked.length === 0) {
+        wrap.innerHTML = `<div class="empty-state" style="padding:26px 0;"><p>记一局上分排位/巅峰后，这里会自动生成走势曲线</p></div>`;
+        document.getElementById('trend-detail-box').innerHTML = `<span style="color:var(--text-muted);">暂无上分走势节点</span>`;
+      } else {
+        const pointsData = ranked.slice(-18);
+        const scores = pointsData.map(m => Number(m.scoreAfter) || 0);
+        const minV = Math.min(...scores, targetScore) - (mode === 'star' ? 2 : 25);
+        const maxV = Math.max(...scores, targetScore) + (mode === 'star' ? 2 : 25);
+        const span = Math.max(1, maxV - minV);
+
+        const W = 360, H = 175, padL = 36, padR = 14, padT = 16, padB = 22;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const getX = i => pointsData.length === 1 ? padL + plotW / 2 : padL + (i / (pointsData.length - 1)) * plotW;
+        const getY = v => Math.max(padT, Math.min(H - padB, padT + plotH - ((v - minV) / span) * plotH));
+
+        const coords = pointsData.map((m, i) => ({ x: getX(i), y: getY(m.scoreAfter), m }));
+        const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+        const areaPath = coords.length > 1
+          ? `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(H - padB).toFixed(1)} L${coords[0].x.toFixed(1)},${(H - padB).toFixed(1)} Z`
+          : '';
+        const targetY = getY(targetScore);
+
+        wrap.innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
+            <defs>
+              <linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2563EB" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#2563EB" stop-opacity="0.01"/>
+              </linearGradient>
+            </defs>
+            <line x1="${padL}" y1="${targetY.toFixed(1)}" x2="${W - padR}" y2="${targetY.toFixed(1)}" stroke="#93C5FD" stroke-width="1.2" stroke-dasharray="4 4"/>
+            <text x="${padL - 4}" y="${(targetY + 3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#2563EB" font-weight="700">${targetScore}</text>
+            <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#E2E8F0" stroke-width="1"/>
+            <text x="${padL - 4}" y="${H - padB}" text-anchor="end" font-size="9" fill="#94A3B8">${Math.round(minV)}</text>
+            ${areaPath ? `<path d="${areaPath}" fill="url(#trendGrad)"/>` : ''}
+            ${coords.length > 1 ? `<path d="${linePath}" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+            ${coords.map(c => {
+              const isSel = selectedTrendMatchId === c.m.id;
+              const fill = c.m.result === 'win' ? '#10B981' : '#EF4444';
+              return `
+                <g style="cursor:pointer;" onclick="selectTrendNode('${c.m.id}')">
+                  <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="12" fill="transparent"/>
+                  <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isSel ? 5.5 : 4}" fill="${fill}" stroke="#FFF" stroke-width="2"/>
+                </g>
+              `;
+            }).join('')}
+          </svg>
+        `;
+        const sel = pointsData.find(m => m.id === selectedTrendMatchId) || pointsData[pointsData.length - 1];
+        if (sel) renderTrendDetail(sel);
+      }
+
+      // 分路英雄池统计
+      const laneOptions = ['全部', ...LANES];
+      document.getElementById('pool-lane-pills').innerHTML = laneOptions.map(l => `
+        <button class="filter-pill ${poolLaneFilter === l ? 'active' : ''}" onclick="poolLaneFilter='${l}';renderTrends();">${l}</button>
+      `).join('');
+
+      const map = new Map();
+      state.matches.forEach(m => {
+        if (poolLaneFilter !== '全部' && m.lane !== poolLaneFilter) return;
+        const cur = map.get(m.hero) || { hero: m.hero, lane: m.lane, games: 0, wins: 0, mvps: 0 };
+        cur.games++;
+        if (m.result === 'win') cur.wins++;
+        if (m.tags && m.tags.includes('MVP')) cur.mvps++;
+        map.set(m.hero, cur);
+      });
+      const poolArr = [...map.values()].sort((a, b) => b.games - a.games || b.wins - a.wins);
+      const poolEl = document.getElementById('pool-list');
+      if (poolArr.length === 0) {
+        poolEl.innerHTML = `<div class="empty-state" style="padding:18px 0;"><p>该分路暂无出场记录</p></div>`;
+      } else {
+        poolEl.innerHTML = poolArr.map(p => {
+          const wr = Math.round((p.wins / p.games) * 100);
+          const net = p.wins - (p.games - p.wins);
+          return `
+            <div style="padding:11px 12px;border-radius:14px;background:#F8FAFC;border:1px solid #EEF2F6;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;">
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span style="font-weight:800;font-size:14px;">${escapeHTML(p.hero)}</span>
+                  <span class="badge badge-gray">${escapeHTML(p.lane)}</span>
+                  ${p.mvps ? `<span class="badge badge-amber">MVP ×${p.mvps}</span>` : ''}
+                </div>
+                <span style="font-weight:800;font-size:13.5px;color:${wr >= 50 ? '#059669' : 'var(--red)'};" class="tabular">胜率 ${wr}%</span>
+              </div>
+              <div class="progress-track" style="height:6px;">
+                <div class="progress-fill ${wr >= 50 ? 'green' : ''}" style="width:${wr}%;${wr < 50 ? 'background:var(--red);' : ''}"></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:5px;" class="tabular">
+                <span>出场 ${p.games} 局（${p.wins}胜 ${p.games - p.wins}负）</span>
+                <span>净胜 ${net > 0 ? '+' : ''}${net}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function selectTrendNode(id) { selectedTrendMatchId = id; renderTrends(); }
+
+    function renderTrendDetail(m) {
+      const u = getModeUnit(m.mode);
+      const isWin = m.result === 'win';
+      document.getElementById('trend-detail-box').innerHTML = `
+        <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+          <span class="badge ${isWin ? 'badge-green' : 'badge-red'}">${isWin ? '胜' : '负'}</span>
+          <strong style="font-size:13px;">${escapeHTML(m.hero)}</strong>
+          <span style="color:var(--text-muted);font-size:11px;">${m.date} ${m.timeStr || ''}</span>
+        </div>
+        <div class="tabular" style="font-weight:800;color:${m.delta >= 0 ? '#059669' : 'var(--red)'};flex-shrink:0;">
+          ${m.delta > 0 ? '+' : ''}${m.delta}${u} (结算 ${m.scoreAfter}${u})
+        </div>
+      `;
+    }
+
+    /* ==================== 设置与微信备份 ==================== */
+    function openSettingsSheet() {
+      document.getElementById('set-season-name').value = state.settings.seasonName;
+      document.getElementById('set-active-mode').value = state.activeMode;
+      document.getElementById('set-star-cur').value = state.settings.starCurrent;
+      document.getElementById('set-star-tar').value = state.settings.starTarget;
+      document.getElementById('set-peak-cur').value = state.settings.peakCurrent;
+      document.getElementById('set-peak-tar').value = state.settings.peakTarget;
+      document.getElementById('set-daily-target').value = state.settings.dailyTarget;
+      document.getElementById('set-loss-alert').value = state.settings.lossAlertThreshold;
+      document.getElementById('set-target-date').value = state.settings.targetDate || getDateStr(25);
+      document.getElementById('wx-backup-textarea').value = '';
+      openSheet('sheet-settings');
+    }
+
+    function saveSettings(e) {
+      e.preventDefault();
+      state.settings.seasonName = document.getElementById('set-season-name').value.trim() || 'S42 冲分季';
+      state.activeMode = document.getElementById('set-active-mode').value;
+      state.settings.starCurrent = Math.max(0, parseInt(document.getElementById('set-star-cur').value, 10) || 0);
+      state.settings.starTarget = Math.max(1, parseInt(document.getElementById('set-star-tar').value, 10) || 50);
+      state.settings.peakCurrent = Math.max(0, parseInt(document.getElementById('set-peak-cur').value, 10) || 1200);
+      state.settings.peakTarget = Math.max(1200, parseInt(document.getElementById('set-peak-tar').value, 10) || 1800);
+      state.settings.dailyTarget = Math.max(1, parseInt(document.getElementById('set-daily-target').value, 10) || 5);
+      state.settings.lossAlertThreshold = Math.max(2, parseInt(document.getElementById('set-loss-alert').value, 10) || 3);
+      state.settings.targetDate = document.getElementById('set-target-date').value || getDateStr(25);
+      saveState();
+      closeSheet('sheet-settings');
+      renderAll();
+      showToast('赛季设置已更新');
+    }
+
+    function copyBackupCode() {
+      try {
+        const code = 'HX1:' + utf8ToBase64(JSON.stringify(state));
+        document.getElementById('wx-backup-textarea').value = code;
+        if (copyTextToClipboard(code)) showToast('备份码已复制，可发给微信文件传输助手保存');
+        else showToast('已生成备份码，请长按文本框手动复制');
+      } catch (e) {
+        showToast('生成备份码失败');
+      }
+    }
+
+    function applyRestoreCode() {
+      const raw = document.getElementById('wx-backup-textarea').value.trim();
+      if (!raw) { showToast('请先在文本框中粘贴备份码'); return; }
+      try {
+        const jsonStr = raw.startsWith('HX1:') ? base64ToUtf8(raw.slice(4)) : raw;
+        const parsed = JSON.parse(jsonStr);
+        if (!parsed || !parsed.settings || !Array.isArray(parsed.matches)) throw new Error('invalid');
+        state = parsed;
+        saveState();
+        closeSheet('sheet-settings');
+        renderAll();
+        showToast('数据恢复成功！');
+      } catch (e) {
+        showToast('备份码格式不正确，请检查是否完整粘贴');
+      }
+    }
+
+    function exportJsonFile() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hexie-rank-up-backup-${getDateStr(0)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已触发 JSON 备份下载');
+    }
+
+    function importJsonFile(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || !parsed.settings || !Array.isArray(parsed.matches)) throw new Error('invalid');
+          state = parsed;
+          saveState();
+          closeSheet('sheet-settings');
+          renderAll();
+          showToast('JSON 备份导入成功');
+        } catch (err) {
+          showToast('文件格式错误，无法导入');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function confirmClearAll() {
+      openConfirm('清空全部数据', '确定清空所有战绩、练习英雄与组合目标吗？建议先复制一份备份码。', () => {
+        state.isSampleMode = false;
+        state.matches = [];
+        state.practiceHeroes = [];
+        state.combos = [];
+        saveState();
+        closeSheet('sheet-settings');
+        renderAll();
+        showToast('数据已清空，祝新赛季连胜！');
+      });
+    }
+
+    function confirmRestoreSample() {
+      openConfirm('恢复示例数据', '这会用演示数据覆盖当前本地记录，确定继续吗？', () => {
+        state = createSampleState();
+        saveState();
+        closeSheet('sheet-settings');
+        renderAll();
+        showToast('已恢复示例数据');
+      });
+    }
+
+    // 初始化启动（若已配置 Token 则静默检查一次云端）
+    window.addEventListener('DOMContentLoaded', async () => {
+      renderAll();
+      if (ghConfig.token) {
+        syncStatus = 'syncing';
+        updateSyncUI();
+        try {
+          const remote = await ghFetchFile();
+          if (!remote.notFound) {
+            ghConfig.sha = remote.sha;
+            if ((remote.data.updatedAt || 0) > (state.updatedAt || 0)) {
+              state = remote.data;
+              saveState(false);
+              renderAll();
+            }
+          }
+          ghConfig.lastSync = getTimeStr();
+          saveGhConfig();
+          syncStatus = 'synced';
+          updateSyncUI();
+        } catch (e) {
+          syncStatus = 'error';
+          updateSyncUI();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
